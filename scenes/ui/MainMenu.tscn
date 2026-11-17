@@ -1,7 +1,10 @@
-[gd_scene load_steps=8 format=3 uid="uid://c8j3n2k7f4h1a"]
+[gd_scene load_steps=11 format=3 uid="uid://c8j3n2k7f4h1a"]
 
 [ext_resource type="Script" uid="uid://dfrtvbx04oepr" path="res://scripts/ui/main_menu.gd" id="1_menu"]
 [ext_resource type="Texture2D" uid="uid://dqedw0u7e7sph" path="res://assets/ui/main_menu_background.png" id="2_background"]
+[ext_resource type="Texture2D" uid="uid://byln5rewagdy2" path="res://assets/sprites/characters/player_front.png" id="3_xpiny"]
+[ext_resource type="Texture2D" uid="uid://bgorbnppctjfr" path="res://assets/sprites/sombra_pixel.png" id="4_bhu4a"]
+[ext_resource type="Texture2D" uid="uid://dvixpeajadx8y" path="res://assets/sprites/tomas_pixel.png" id="5_e2per"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBox_panel"]
 bg_color = Color(0.035, 0.045, 0.07, 0.88)
@@ -162,3 +165,18 @@ theme_override_styles/hover = SubResource("StyleBox_button_hover")
 theme_override_styles/pressed = SubResource("StyleBox_button_pressed")
 theme_override_styles/normal = SubResource("StyleBox_button")
 text = "Quit"
+
+[node name="PlayerFront" type="Sprite2D" parent="."]
+position = Vector2(145, 468)
+scale = Vector2(0.364583, 0.364583)
+texture = ExtResource("3_xpiny")
+
+[node name="SombraPixel" type="Sprite2D" parent="."]
+position = Vector2(323, 545)
+scale = Vector2(0.440625, 0.440625)
+texture = ExtResource("4_bhu4a")
+
+[node name="TomasPixel" type="Sprite2D" parent="."]
+position = Vector2(550, 562)
+scale = Vector2(0.401042, 0.401042)
+texture = ExtResource("5_e2per")

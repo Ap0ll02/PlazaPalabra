@@ -22,6 +22,18 @@ const NUDGE := {
 	"go": {"text": "Here goes nothing.", "on_enter": "start_boss_fight", "next": "end"},
 }
 
+const COMBAT_CHOICE := {
+	"start": {
+		"text": "How would you like to fight Sombra?",
+		"choices": [
+			{"text": "Standard combat", "next": "standard"},
+			{"text": "Show enemy intent", "next": "intent"},
+		],
+	},
+	"standard": {"text": "Standard combat selected.", "on_enter": "choose_standard", "next": "end"},
+	"intent": {"text": "Enemy intent selected.", "on_enter": "choose_intent", "next": "end"},
+}
+
 const WIN := {
 	"start": {
 		"speaker": "Sombra", "portrait": "sombra_angry",
@@ -56,6 +68,8 @@ func _on_dialogue_action(action: String) -> void:
 	match action:
 		"start_boss_fight": _pending_fight = true
 		"open_book": _pending_open_book = true
+		"choose_standard": StudySession.choose_combat_mechanic("standard")
+		"choose_intent": StudySession.choose_combat_mechanic("intent")
 
 # Everything waits for the dialogue box to close so overlays never stack.
 func _on_dialogue_ended() -> void:
@@ -67,6 +81,9 @@ func _on_dialogue_ended() -> void:
 		if SpellProgress.book_total() < MIN_BOOK_SLOTS and SpellProgress.book_total() > 0 and not _nudged:
 			_nudged = true
 			Dialogue.start(NUDGE)
+		elif StudySession.sombra_mechanic == "":
+			_pending_fight = true
+			Dialogue.start(COMBAT_CHOICE)
 		else:
 			Combat.start("sombra_boss")
 	elif _pending_scene != "":

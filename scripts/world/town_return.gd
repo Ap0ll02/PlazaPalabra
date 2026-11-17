@@ -34,6 +34,18 @@ const AMBUSH := {
 	},
 }
 
+const COMBAT_CHOICE := {
+	"start": {
+		"text": "Choose your combat style for the rest of the story.",
+		"choices": [
+			{"text": "Standard combat", "next": "standard"},
+			{"text": "Show enemy intent", "next": "intent"},
+		],
+	},
+	"standard": {"text": "Standard combat selected.", "on_enter": "choose_standard", "next": "end"},
+	"intent": {"text": "Enemy intent selected.", "on_enter": "choose_intent", "next": "end"},
+}
+
 const THANKS := {
 	"start": {
 		"speaker": "Mira", "portrait": "mira_relieved",
@@ -103,6 +115,8 @@ func _start_ambush(node: String) -> void:
 
 func _on_dialogue_action(action: String) -> void:
 	match action:
+		"choose_standard": StudySession.choose_combat_mechanic("standard")
+		"choose_intent": StudySession.choose_combat_mechanic("intent")
 		"start_w2_fight": _pending = "fight"
 		"give_money": GameState.set_flag("w2_money_returned", true)
 		"give_scroll": _pending = "scroll"
@@ -112,6 +126,9 @@ func _on_dialogue_action(action: String) -> void:
 
 # Everything waits for the dialogue box to close so overlays never stack.
 func _on_dialogue_ended() -> void:
+	if _pending == "fight" and StudySession.chosen_mechanic == "":
+		Dialogue.start.call_deferred(COMBAT_CHOICE)
+		return
 	match _pending:
 		"fight":
 			_pending = ""

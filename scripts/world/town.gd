@@ -19,7 +19,7 @@ var _pending_spar := 0
 
 func _ready() -> void:
 	add_to_group("gameplay_scene")
-	GameState.set_quest_stage("quest_1")
+	GameState.set_quest_stage("quest_2" if GameState.has_flag("quest_2_started") else "quest_1")
 	Dialogue.action_triggered.connect(_on_dialogue_action)
 	Dialogue.dialogue_ended.connect(_on_dialogue_ended)
 	Lesson.lesson_finished.connect(_on_lesson_finished)
@@ -27,6 +27,13 @@ func _ready() -> void:
 	ruins_exit.body_entered.connect(_on_ruins_exit_entered)
 	dev_continue_button.visible = OS.is_debug_build()   # hidden in study (release) builds
 	dev_continue_button.pressed.connect(_on_dev_continue_pressed)
+	if GameState.has_flag("quest_1_started"):
+		_reveal_search_spots()
+	if GameState.has_flag("quest_2_started"):
+		_reveal_ruins_exit()
+	if GameState.has_flag("tomas_spar_1_survey_done") and not GameState.has_flag("tomas_spar_2_done"):
+		_pending_spar = 2
+		Dialogue.show_message.call_deferred("Good. Let's try once more before you face Sombra.", "Tomas")
 
 func _on_dialogue_action(action: String) -> void:
 	match action:
@@ -72,11 +79,11 @@ func _on_combat_finished(encounter_id: String, won: bool) -> void:
 		return
 	if encounter_id == "tomas_spar_1":
 		GameState.set_flag("tomas_spar_1_done")
-		_pending_spar = 2
-		Dialogue.show_message("Good. Let's try once more before you face Sombra.", "Tomas")
+		get_tree().change_scene_to_file("res://scenes/ui/TomasMechanicSurvey.tscn")
 	else:
+		GameState.set_flag("tomas_spar_2_done")
 		GameState.set_flag("tomas_spars_done")
-		Dialogue.show_message("Well done, amigo. Now you're ready for Sombra.", "Tomas")
+		get_tree().change_scene_to_file("res://scenes/ui/TomasMechanicSurvey.tscn")
 
 func _reveal_search_spots() -> void:
 	for spot in get_tree().get_nodes_in_group("search_spots"):

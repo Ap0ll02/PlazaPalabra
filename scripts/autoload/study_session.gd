@@ -13,6 +13,7 @@ var pending_participant_code: String = ""
 var pending_consent_given := false
 var portion_number: int = 1
 var combat_order: Array[String] = []
+var sombra_mechanic: String = ""
 var chosen_mechanic: String = ""
 ## Kept until the unreachable Recap scene is removed in the next pass.
 var prior_word_ids: Array = []
@@ -32,6 +33,7 @@ func reset_for_new_session() -> void:
 	pending_consent_given = false
 	portion_number = 1
 	combat_order.clear()
+	sombra_mechanic = ""
 	chosen_mechanic = ""
 	_data_dir = ""
 	_session_start_msec = 0
@@ -42,6 +44,7 @@ func configure(code: String) -> void:
 	participant_code = code
 	portion_number = 1
 	combat_order.clear()
+	sombra_mechanic = ""
 	chosen_mechanic = ""
 	var dt := Time.get_datetime_dict_from_system()
 	session_id = "P%s_%04d%02d%02d_%02d%02d%02d" % [
@@ -67,9 +70,22 @@ func mechanic_for_encounter(encounter_id: String) -> String:
 	if combat_order.size() != 2:
 		return "standard"
 	match encounter_id:
+		"bandit_tutorial": return "standard"
 		"tomas_spar_1": return combat_order[0]
-		"tomas_spar_2", "sombra_boss": return combat_order[1]
+		"tomas_spar_2": return combat_order[1]
+		"sombra_boss": return sombra_mechanic if sombra_mechanic != "" else "standard"
 		_: return chosen_mechanic if portion_number == 2 and chosen_mechanic != "" else "standard"
+
+func choose_combat_mechanic(mechanic: String) -> void:
+	if mechanic != "standard" and mechanic != "intent":
+		push_error("Unknown combat mechanic: " + mechanic)
+		return
+	if portion_number == 1:
+		sombra_mechanic = mechanic
+		log_event("combat_mechanic_chosen", {"scope": "sombra_boss", "mechanic": mechanic})
+	else:
+		chosen_mechanic = mechanic
+		log_event("combat_mechanic_chosen", {"scope": "second_portion", "mechanic": mechanic})
 
 ## Alternate assignments across locally recorded participants to keep the two
 ## orders as balanced as possible on a single study computer.
@@ -92,7 +108,7 @@ func _assign_combat_order() -> void:
 			entry = root.get_next()
 		root.list_dir_end()
 	combat_order = ["intent", "standard"] if intent_first < standard_first else ["standard", "intent"]
-	save_json("combat_assignment.json", {"first": combat_order[0], "second": combat_order[1], "sombra": combat_order[1]})
+	save_json("combat_assignment.json", {"first": combat_order[0], "second": combat_order[1]})
 
 ## Short, human-writable code (no ambiguous 0/O or 1/I).
 func generate_participant_code() -> String:
@@ -181,6 +197,7 @@ func write_session_summary() -> void:
 		"participant_code": participant_code,
 		"final_portion": portion_number,
 		"combat_order": combat_order,
+		"sombra_mechanic": sombra_mechanic,
 		"chosen_mechanic": chosen_mechanic,
 		"quest_stage_reached": GameState.quest_stage,
 		"final_hp": GameState.hp,
