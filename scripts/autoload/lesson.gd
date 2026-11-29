@@ -59,6 +59,7 @@ var _rng := RandomNumberGenerator.new()
 var _ex: Dictionary = {}
 ## Option buttons on screen that number keys can press, in display order.
 var _hotkeys: Array = []
+var _audio_sequence := 0
 
 func _ready() -> void:
 	_rng.randomize()
@@ -109,6 +110,8 @@ func _begin(spell_id: String, mode: String, required: bool) -> void:
 # --- Flow ------------------------------------------------------------------
 
 func _run_exercise() -> void:
+	_audio_sequence += 1
+	audio_player.stop()
 	_clear_content()
 	_ex = {}
 	_hotkeys = []
@@ -193,6 +196,7 @@ func _abandon() -> void:
 func _close(completed: bool) -> void:
 	is_open = false
 	Fx.fade_out(overlay)
+	_audio_sequence += 1
 	audio_player.stop()
 	_clear_content()
 	_hotkeys = []
@@ -364,6 +368,7 @@ func _on_build_card_pressed(slot_i: int) -> void:
 func _on_build_choice_pressed(button: Button) -> void:
 	if _ex.get("kind", "") != "build" or _ex.complete:
 		return
+	_play_slot_audio(button.text)
 	var slot: Dictionary = _current_build_slot()
 	if button.text == slot.es:
 		_set_feedback("You worked it out!" if _ex.tries > 0 else "", RIGHT_COLOR)
@@ -471,6 +476,8 @@ func _tile_ui(tiles: Array, mode: String) -> void:
 func _on_tile_pressed(tile: Button) -> void:
 	if _ex.get("kind", "") != "tiles" or _ex.complete:
 		return
+	if _ex.mode == "es_order":
+		_play_slot_audio(tile.text)
 	tile.disabled = true
 	var placed := Button.new()
 	placed.text = tile.text
@@ -502,6 +509,7 @@ func _on_tiles_check() -> void:
 			_credit_sentence(spell)
 			Praise.correct()
 		_exercise_complete(("Correct!  %s" if _ex.wrong_checks == 0 else "You worked it out!  %s") % target)
+		_play_sentence_audio(spell)
 		return
 	_ex.wrong_checks += 1
 	_mistake("", built)
@@ -608,6 +616,7 @@ func _setup_choice(spec: Dictionary) -> void:
 func _on_choice_pressed(button: Button) -> void:
 	if not _ex.has("slot_i") or _ex.complete:
 		return
+	_play_slot_audio(button.text)
 	var spell := SpellBank.get_spell(_spell_id)
 	var slot: Dictionary = spell.slots[_ex.slot_i]
 	if button.text == slot.es:
@@ -626,6 +635,19 @@ func _play_slot_audio(spanish: String) -> void:
 	if path != "":
 		audio_player.stream = load(path)
 		audio_player.play()
+
+func _play_sentence_audio(spell: Dictionary) -> void:
+	_audio_sequence += 1
+	var sequence := _audio_sequence
+	for slot in spell.slots:
+		if sequence != _audio_sequence or not is_open:
+			return
+		var path := LessonPlan.audio_path(slot.es)
+		if path == "":
+			continue
+		audio_player.stream = load(path)
+		audio_player.play()
+		await get_tree().create_timer(audio_player.stream.get_length()).timeout
 
 # --- Word-order exercises ------------------------------------------------------
 

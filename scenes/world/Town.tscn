@@ -141,10 +141,3 @@ horizontal_alignment = 1
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="RuinsExit"]
 shape = SubResource("RectangleShape2D_exit")
-
-[node name="DevContinueButton" type="Button" parent="."]
-offset_left = 1090.0
-offset_top = 20.0
-offset_right = 1260.0
-offset_bottom = 56.0
-text = "[DEV] Skip -->"

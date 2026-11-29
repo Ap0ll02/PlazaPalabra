@@ -1,11 +1,10 @@
 extends "res://scripts/ui/survey_base.gd"
-## Placeholder wording: finalize these items before study deployment.
+## The same three ratings follow each Tomas practice fight.
 
 const QUESTIONS := [
-	{"id": "fun_engaging", "type": "likert5", "prompt": "This combat was fun and engaging."},
-	{"id": "learning_harder", "type": "likert5", "prompt": "This combat gameplay made learning harder."},
-	{"id": "easy_to_understand", "type": "likert5", "prompt": "This combat gameplay was easy to understand."},
-	{"id": "comments", "type": "text", "prompt": "Any thoughts about this combat? (Optional)"},
+	{"id": "enjoyed", "type": "likert5", "prompt": "I enjoyed this combat."},
+	{"id": "learning_difficult", "type": "likert5", "prompt": "Learning the Spanish in this combat was difficult."},
+	{"id": "enemy_clarity", "type": "likert5", "prompt": "It was clear what the enemy would do next."},
 ]
 
 func _spar_number() -> int:

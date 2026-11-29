@@ -23,10 +23,16 @@ var last_recall_correct := 0
 var last_recall_total := 0
 var _data_dir: String = ""
 var _session_start_msec: int = 0
+var _portion_start_msec: int = 0
+var _portion_durations := {1: -1, 2: -1}
+var _session_completed := false
 
 ## Clear the previous session before a new person reaches the consent screen.
 ## The participant's code stays in memory until adult eligibility is known.
 func reset_for_new_session() -> void:
+	if _data_dir != "" and not _session_completed:
+		_save_timing()
+		log_event("session_interrupted", {"reason": "new_session_started"})
 	session_id = ""
 	participant_code = ""
 	pending_participant_code = ""
@@ -37,6 +43,9 @@ func reset_for_new_session() -> void:
 	chosen_mechanic = ""
 	_data_dir = ""
 	_session_start_msec = 0
+	_portion_start_msec = 0
+	_portion_durations = {1: -1, 2: -1}
+	_session_completed = false
 
 ## Called after an eligible participant completes the pre-survey.
 func configure(code: String) -> void:
@@ -53,9 +62,17 @@ func configure(code: String) -> void:
 	_data_dir = _resolve_base_dir().path_join("study_data").path_join(session_id)
 	DirAccess.make_dir_recursive_absolute(_data_dir)
 	_session_start_msec = Time.get_ticks_msec()
+	_portion_start_msec = 0
+	_portion_durations = {1: -1, 2: -1}
+	_session_completed = false
 	_assign_combat_order()
 
-	log_event("session_start", {"participant_code": participant_code, "portion": portion_number, "combat_order": combat_order})
+	log_event("session_start", {
+		"participant_code": participant_code, "portion": portion_number, "combat_order": combat_order,
+		"platform": OS.get_name(), "godot_version": Engine.get_version_info().string,
+		"debug_build": OS.is_debug_build(),
+		"executable_modified_unix": FileAccess.get_modified_time(OS.get_executable_path()),
+	})
 	if pending_consent_given:
 		log_event("consent_given")
 		pending_consent_given = false
@@ -64,7 +81,42 @@ func begin_second_portion() -> void:
 	if portion_number == 2:
 		return
 	portion_number = 2
+	start_gameplay_portion()
 	log_event("gameplay_portion_started", {"portion": portion_number, "after": "post_questionnaire"})
+
+func start_gameplay_portion() -> void:
+	if _data_dir == "" or _portion_start_msec != 0:
+		return
+	_portion_start_msec = Time.get_ticks_msec()
+	log_event("gameplay_timer_started", {"portion": portion_number})
+	_save_timing()
+
+func end_gameplay_portion() -> void:
+	if _portion_start_msec == 0:
+		return
+	_portion_durations[portion_number] = Time.get_ticks_msec() - _portion_start_msec
+	_portion_start_msec = 0
+	log_event("gameplay_timer_ended", {
+		"portion": portion_number, "duration_msec": _portion_durations[portion_number],
+	})
+	_save_timing()
+
+func _save_timing() -> void:
+	if _data_dir == "":
+		return
+	var rows: Array = []
+	for number in [1, 2]:
+		var duration: int = _portion_durations[number]
+		var active: bool = number == portion_number and _portion_start_msec != 0
+		if active:
+			duration = Time.get_ticks_msec() - _portion_start_msec
+		rows.append([number, duration if duration >= 0 else "", "active" if active else ("complete" if duration >= 0 else "not_started")])
+	save_table("gameplay_timing.csv", ["portion", "duration_msec", "status"], rows)
+
+func _exit_tree() -> void:
+	if _data_dir != "" and not _session_completed:
+		_save_timing()
+		log_event("session_interrupted", {"reason": "application_exit"})
 
 func mechanic_for_encounter(encounter_id: String) -> String:
 	if combat_order.size() != 2:
@@ -107,7 +159,12 @@ func _assign_combat_order() -> void:
 						standard_first += 1
 			entry = root.get_next()
 		root.list_dir_end()
-	combat_order = ["intent", "standard"] if intent_first < standard_first else ["standard", "intent"]
+	if intent_first < standard_first:
+		combat_order.append("intent")
+		combat_order.append("standard")
+	else:
+		combat_order.append("standard")
+		combat_order.append("intent")
 	save_json("combat_assignment.json", {"first": combat_order[0], "second": combat_order[1]})
 
 ## Short, human-writable code (no ambiguous 0/O or 1/I).
@@ -128,6 +185,10 @@ func _resolve_base_dir() -> String:
 func log_event(event_type: String, payload: Dictionary = {}) -> void:
 	if _data_dir == "":
 		return # not configured yet (e.g. a scene run directly from the editor)
+	if event_type == "gameplay_quit":
+		end_gameplay_portion()
+	elif event_type == "session_complete":
+		_session_completed = true
 	var entry := {
 		"t_msec": Time.get_ticks_msec() - _session_start_msec,
 		"portion": portion_number,
@@ -204,6 +265,8 @@ func write_session_summary() -> void:
 		"word_stats": word_stats,
 		"spell_progress": SpellProgress.snapshot(),
 		"duration_msec": Time.get_ticks_msec() - _session_start_msec,
+		"first_gameplay_msec": _portion_durations[1],
+		"second_gameplay_msec": _portion_durations[2],
 	})
 
 func _write_summary_tables() -> void:
@@ -225,10 +288,11 @@ func _write_summary_tables() -> void:
 		spell_rows.append([id, progress[id].practice, progress[id].tier, progress[id].get("in_book", 0)])
 	save_table("spell_progress.csv", ["spell_id", "practice_count", "tier", "copies_in_book"], spell_rows)
 	save_table("session.csv", [
-		"quest_stage_reached", "final_hp", "duration_msec", "best_streak", "words_seen", "spells_known",
+		"quest_stage_reached", "final_hp", "duration_msec", "first_gameplay_msec", "second_gameplay_msec", "best_streak", "words_seen", "spells_known",
 		"answers_correct_first_try", "answers_wrong",
 	], [[
 		GameState.quest_stage, GameState.hp, Time.get_ticks_msec() - _session_start_msec,
+		_portion_durations[1], _portion_durations[2],
 		Praise.best, word_rows.size(), progress.size(), Praise.total_correct, Praise.total_wrong,
 	]])
 

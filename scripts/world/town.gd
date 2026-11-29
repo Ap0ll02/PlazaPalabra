@@ -4,11 +4,6 @@ extends Node2D
 ## ruins, which reveals the east exit. Dialogue content lives in the NPC
 ## scripts (scripts/world/npcs/*.gd) -- this scene just reacts to the
 ## actions those dialogues broadcast.
-##
-## The [DEV] button is a fast-path fallback for testing without walking
-## the whole quest each time.
-
-@onready var dev_continue_button: Button = $DevContinueButton
 @onready var ruins_exit: Area2D = $RuinsExit
 
 ## Spells Tomas is teaching, learned one lesson after another.
@@ -25,8 +20,6 @@ func _ready() -> void:
 	Lesson.lesson_finished.connect(_on_lesson_finished)
 	Combat.finished.connect(_on_combat_finished)
 	ruins_exit.body_entered.connect(_on_ruins_exit_entered)
-	dev_continue_button.visible = OS.is_debug_build()   # hidden in study (release) builds
-	dev_continue_button.pressed.connect(_on_dev_continue_pressed)
 	if GameState.has_flag("quest_1_started"):
 		_reveal_search_spots()
 	if GameState.has_flag("quest_2_started"):
@@ -97,6 +90,3 @@ func _reveal_ruins_exit() -> void:
 func _on_ruins_exit_entered(body: Node) -> void:
 	if body.is_in_group("player") and GameState.has_flag("tomas_spars_done"):
 		get_tree().change_scene_to_file("res://scenes/world/Ruins.tscn")
-
-func _on_dev_continue_pressed() -> void:
-	get_tree().change_scene_to_file("res://scenes/ui/PostSurvey.tscn")

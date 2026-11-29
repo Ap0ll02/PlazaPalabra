@@ -27,6 +27,7 @@ Dialogue="*res://scenes/ui/DialogueBox.tscn"
 SpellBank="*res://scripts/autoload/spell_bank.gd"
 SpellProgress="*res://scripts/autoload/spell_progress.gd"
 Spellbook="*res://scenes/ui/Spellbook.tscn"
+PauseMenu="*res://scenes/ui/PauseMenu.tscn"
 Lesson="*res://scenes/ui/Lesson.tscn"
 Combat="*res://scenes/ui/BattleScreen.tscn"
 Praise="*res://scripts/autoload/praise.gd"
@@ -40,3 +41,4 @@ window/stretch/mode="canvas_items"
 [rendering]
 
 renderer/rendering_method="mobile"
+textures/vram_compression/import_etc2_astc=true

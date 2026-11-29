@@ -7,10 +7,14 @@ layer = 10
 script = ExtResource("1_spellbook")
 
 [node name="HudButton" type="Button" parent="."]
-offset_left = 16.0
-offset_top = 16.0
-offset_right = 176.0
-offset_bottom = 52.0
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -176.0
+offset_top = 68.0
+offset_right = -16.0
+offset_bottom = 104.0
+grow_horizontal = 0
 text = "Spellbook [B]"
 
 [node name="Overlay" type="Control" parent="."]

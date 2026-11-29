@@ -1,10 +1,10 @@
-[gd_scene load_steps=3 format=3 uid="uid://c8k2n5xax3m7r"]
+[gd_scene load_steps=4 format=3 uid="uid://c8k2n5xax3m7r"]
 
-[ext_resource type="Script" path="res://scripts/world/player.gd" id="1_player"]
-[ext_resource type="Script" path="res://scripts/world/character_sprite.gd" id="2_sprite"]
+[ext_resource type="Script" uid="uid://qnm3y6pxju55" path="res://scripts/world/player.gd" id="1_player"]
+[ext_resource type="Script" uid="uid://n8x7ia6vx4ol" path="res://scripts/world/character_sprite.gd" id="2_sprite"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_player"]
-size = Vector2(28, 28)
+size = Vector2(52, 108)
 
 [node name="Player" type="CharacterBody2D"]
 script = ExtResource("1_player")
@@ -16,4 +16,5 @@ fallback_color = Color(0.4, 0.65, 0.9, 1)
 fallback_shape = "diamond"
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+position = Vector2(0, -54)
 shape = SubResource("RectangleShape2D_player")

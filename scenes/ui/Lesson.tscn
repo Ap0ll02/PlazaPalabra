@@ -1,6 +1,6 @@
-[gd_scene load_steps=2 format=3 uid="uid://d57140s32ud0"]
+[gd_scene load_steps=2 format=3 uid="uid://bqnmugrn15hkr"]
 
-[ext_resource type="Script" path="res://scripts/autoload/lesson.gd" id="1_lesson"]
+[ext_resource type="Script" uid="uid://c33begv1i48xy" path="res://scripts/autoload/lesson.gd" id="1_lesson"]
 
 [node name="Lesson" type="CanvasLayer"]
 layer = 20
@@ -43,9 +43,8 @@ offset_top = 24.0
 offset_right = -200.0
 offset_bottom = 56.0
 grow_horizontal = 0
-theme_override_font_sizes/font_size = 16
 theme_override_colors/font_color = Color(1, 1, 1, 0.6)
-text = ""
+theme_override_font_sizes/font_size = 16
 horizontal_alignment = 2
 
 [node name="QuitButton" type="Button" parent="Overlay"]
@@ -85,9 +84,8 @@ autowrap_mode = 3
 
 [node name="GuideLabel" type="Label" parent="Overlay/Center"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 20
 theme_override_colors/font_color = Color(1, 1, 1, 0.75)
-text = ""
+theme_override_font_sizes/font_size = 20
 horizontal_alignment = 1
 autowrap_mode = 3
 
@@ -100,7 +98,6 @@ alignment = 1
 [node name="FeedbackLabel" type="Label" parent="Overlay/Center"]
 layout_mode = 2
 theme_override_font_sizes/font_size = 20
-text = ""
 horizontal_alignment = 1
 autowrap_mode = 3
 
@@ -124,8 +121,8 @@ offset_right = 420.0
 offset_bottom = -14.0
 grow_horizontal = 2
 grow_vertical = 0
-theme_override_font_sizes/font_size = 14
 theme_override_colors/font_color = Color(1, 1, 1, 0.45)
+theme_override_font_sizes/font_size = 14
 horizontal_alignment = 1
 
 [node name="AudioPlayer" type="AudioStreamPlayer" parent="."]

@@ -32,6 +32,7 @@ const CUT_HALF_DURATION := 0.12
 var _skipped := false
 
 func _ready() -> void:
+	StudySession.start_gameplay_portion()
 	skip_button.pressed.connect(_on_skip_pressed)
 	caption.visible = Settings.captions_enabled
 	caption.text = ""

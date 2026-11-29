@@ -29,6 +29,57 @@ extends CanvasLayer
 signal action_triggered(action: String)
 signal dialogue_ended
 
+## Caption text is the stable key for the supplied numbered recordings.
+const VOICE_LINES := {
+	"¡Por Favor! Can you help me? Some men just stole my coin!": "res://sounds/Mira/mira_1.ogg",
+	"Could you help me look for clues near the market stalls?": "res://sounds/Mira/mira_2.ogg",
+	"Thank you! ¡Gracias! I think just searching around these market stalls might be a good start...": "res://sounds/Mira/mira_3.ogg",
+	"Oh... please come back if you change your mind. This world could use more heroes.": "res://sounds/Mira/mira_4.ogg",
+	"Did you find anything yet?": "res://sounds/Mira/mira_5.ogg",
+	"You found something! A note...": "res://sounds/Mira/mira_6.ogg",
+	"This note, I don't know, 'No Lo Se' what it means. Perhaps Tomas, near the well, will have an idea!": "res://sounds/Mira/mira_7.ogg",
+	"Go talk to him!": "res://sounds/Mira/mira_8.ogg",
+	"Please be careful! There are three of them!": "res://sounds/Mira/mira_9.ogg",
+	"You did it! You beat them all! And you found my money?": "res://sounds/Mira/mira_10.ogg",
+	"Thank you, truly! I wish I could repay you properly...": "res://sounds/Mira/mira_11.ogg",
+	"Wait! One of the bandits dropped a scroll when he ran. Please, take it. Maybe it can help you.": "res://sounds/Mira/mira_12.ogg",
+	"Thank you again. Oh... where is Tomas? He was here just this morning.": "res://sounds/Mira/mira_13.ogg",
+	"One of the bandits said he was taken. I have no idea what happened to him.": "res://sounds/Mira/mira_14.ogg",
+	"Please, will you look for him? The jungle path to the east is where the bandits came from.": "res://sounds/Mira/mira_15.ogg",
+	"Please find Tomas. The jungle path to the east is where the bandits came from.": "res://sounds/Mira/mira_16.ogg",
+	"Be careful! There are bandits all around me!": "res://sounds/Mira/mira_17.ogg",
+	"Hola, a traveler I take it?": "res://sounds/Tomas/tomas_1.ogg",
+	"Ah, Mira sent you. I heard about the robbery.": "res://sounds/Tomas/tomas_2.ogg",
+	"That note... I know that handwriting. There's a thief who hides out in the old ruins east of town. They call him Sombra.": "res://sounds/Tomas/tomas_3.ogg",
+	"Are you sure you want to go after him?": "res://sounds/Tomas/tomas_4.ogg",
+	"Words are your best weapon, you may not be from around here, but I can teach you what I know.": "res://sounds/Tomas/tomas_5.ogg",
+	"Listen close, and use these incantations, they will help if things get messy...": "res://sounds/Tomas/tomas_6.ogg",
+	"Follow the path east out of town. And be careful.": "res://sounds/Tomas/tomas_7.ogg",
+	"Sorry, I'm busy. Maybe ask Mira about her missing money first.": "res://sounds/Tomas/tomas_8.ogg",
+	"The ruins are east of town. Good luck.": "res://sounds/Tomas/tomas_9.ogg",
+	"You came all the way out here for me. Thank you. Sombra was only a piece of something bigger.": "res://sounds/Tomas/tomas_10.ogg",
+	"But that is a story for another day. Let's go home.": "res://sounds/Tomas/tomas_11.ogg",
+	"Tch. You followed me all the way out here?": "res://sounds/sombra/sombra.ogg",
+	"Those coins are mine now. Go home, traveler.": "res://sounds/sombra/sombra_2.ogg",
+	"Bold. Let's see what you've got.": "res://sounds/sombra/sombra_3.ogg",
+	"Talk? Ha! Let's see if you can string a sentence together.": "res://sounds/sombra/sombra_4.ogg",
+	"Back for more? Then speak up this time.": "res://sounds/sombra/sombra_5.ogg",
+	"Tch... enough! Take your coins back. Who taught you to talk like that?": "res://sounds/sombra/sombra_6.ogg",
+	"Ha! Come back when you can string a sentence together.": "res://sounds/sombra/sombra_7.ogg",
+	"So you followed me all the way here. Persistent, aren't you?": "res://sounds/sombra/sombra_8.ogg",
+	"Last time I held back. This time, I won't.": "res://sounds/sombra/sombra_9.ogg",
+	"Voy a vencerte... I will defeat you.": "res://sounds/sombra/sombra_10.ogg",
+	"Back for more? Good. I was just getting warmed up.": "res://sounds/sombra/sombra_11.ogg",
+	"Impossible... You speak better than you did before.": "res://sounds/sombra/sombr_12.ogg",
+	"Fine. Take your old man. The cage is open. But I wasn't working alone...": "res://sounds/sombra/sombra_13.ogg",
+	"Ha! Is that all? Practice, then come back.": "res://sounds/sombra/sombra_14.ogg",
+	"Hey, you! That scroll is mine now. Hand it over!": "res://sounds/bandit/bandit_1.ogg",
+	"No? Then I'll take it the hard way!": "res://sounds/bandit/bandit_2.ogg",
+	"Well, well, look who's here! Hand over those coins and maybe we leave the lady alone.": "res://sounds/bandit/bandit_3.ogg",
+	"Get them!": "res://sounds/bandit/bandit_4.ogg",
+	"Ha! Had enough already? Then give us the coins!": "res://sounds/bandit/bandit_5.ogg",
+}
+
 const PORTRAIT_DIR := "res://assets/portraits/"
 const TEXT_LEFT_WITH_PORTRAIT := 190.0
 const TEXT_LEFT_NO_PORTRAIT := 20.0
@@ -48,6 +99,7 @@ var closed_frame: int = -1
 @onready var portrait_texture: TextureRect = $Panel/PortraitFrame/Portrait
 @onready var portrait_placeholder: ColorRect = $Panel/PortraitFrame/Placeholder
 @onready var portrait_placeholder_label: Label = $Panel/PortraitFrame/Placeholder/Label
+var _voice_player := AudioStreamPlayer.new()
 
 var _dialogue: Dictionary = {}
 var _default_speaker: String = ""
@@ -57,6 +109,7 @@ const Fx := preload("res://scripts/ui/fx.gd")
 var _pending_next: String = ""
 
 func _ready() -> void:
+	add_child(_voice_player)
 	panel.visible = false
 	continue_button.pressed.connect(_on_continue_pressed)
 
@@ -88,6 +141,11 @@ func _show_node(node_id: String) -> void:
 	speaker_label.text = node.get("speaker", _default_speaker)
 	speaker_label.visible = speaker_label.text != ""
 	Fx.fade_text(text_label, node.get("text", ""))
+	_voice_player.stop()
+	var voice_path: String = VOICE_LINES.get(node.get("text", ""), "")
+	if voice_path != "":
+		_voice_player.stream = load(voice_path)
+		_voice_player.play()
 	_set_portrait(node.get("portrait", _default_portrait))
 
 	if node.has("on_enter"):
@@ -138,6 +196,7 @@ func _clear_choices() -> void:
 		child.queue_free()
 
 func _end_dialogue() -> void:
+	_voice_player.stop()
 	is_open = false
 	closed_frame = Engine.get_process_frames()
 	Fx.fade_out(panel)

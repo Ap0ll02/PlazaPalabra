@@ -5,8 +5,8 @@ extends Control
 ## so adding/editing survey items never touches scene files.
 ##
 ## Question dict shape:
-##   {"id": String, "type": "likert5"|"choice"|"text", "prompt": String,
-##    "choices": Array[String]}  # "choices" only for type "choice"
+##   {"id": String, "type": "likert5"|"bipolar7"|"choice"|"text",
+##    "prompt": String, "choices": Array[String], "left": String, "right": String}
 
 @onready var title_label: Label = $VBox/Title
 @onready var question_list: VBoxContainer = $VBox/Scroll/QuestionList
@@ -23,6 +23,8 @@ func _get_config() -> Dictionary:
 
 func _ready() -> void:
 	_config = _get_config()
+	if _config.filename == "survey_post.json" or _config.filename == "survey_post_final.json":
+		StudySession.end_gameplay_portion()
 	title_label.text = _config.title
 	_build_ui(_config.questions)
 	submit_button.pressed.connect(_on_submit_pressed)
@@ -38,9 +40,10 @@ func _build_ui(questions: Array) -> void:
 		row.add_theme_constant_override("separation", 4)
 
 		var prompt := Label.new()
-		prompt.text = q.prompt
+		prompt.text = q.get("prompt", "")
 		prompt.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		row.add_child(prompt)
+		if prompt.text != "":
+			row.add_child(prompt)
 
 		match q.type:
 			"likert5":
@@ -60,6 +63,27 @@ func _build_ui(questions: Array) -> void:
 					buttons.append(b)
 				row.add_child(hbox)
 				_answer_controls[q.id] = {"type": "likert5", "buttons": buttons}
+			"bipolar7":
+				var hbox := HBoxContainer.new()
+				hbox.add_theme_constant_override("separation", 8)
+				var left := Label.new()
+				left.text = q.left
+				hbox.add_child(left)
+				var group := ButtonGroup.new()
+				var buttons: Array[Button] = []
+				for i in range(7):
+					var b := Button.new()
+					b.text = str(i + 1)
+					b.toggle_mode = true
+					b.button_group = group
+					b.custom_minimum_size = Vector2(44, 40)
+					hbox.add_child(b)
+					buttons.append(b)
+				var right := Label.new()
+				right.text = q.right
+				hbox.add_child(right)
+				row.add_child(hbox)
+				_answer_controls[q.id] = {"type": "bipolar7", "buttons": buttons}
 			"choice":
 				var opt := OptionButton.new()
 				# A placeholder first entry, so an untouched dropdown can't be
@@ -86,7 +110,7 @@ func _unanswered_count() -> int:
 	for id in _answer_controls:
 		var info: Dictionary = _answer_controls[id]
 		match info.type:
-			"likert5":
+			"likert5", "bipolar7":
 				if not info.buttons.any(func(b): return b.button_pressed):
 					count += 1
 			"choice":
@@ -103,7 +127,7 @@ func _on_submit_pressed() -> void:
 	for id in _answer_controls.keys():
 		var info: Dictionary = _answer_controls[id]
 		match info.type:
-			"likert5":
+			"likert5", "bipolar7":
 				var value := 0
 				for i in info.buttons.size():
 					if info.buttons[i].button_pressed:
@@ -118,7 +142,8 @@ func _on_submit_pressed() -> void:
 	StudySession.save_json(_config.filename, results)
 	var rows: Array = []
 	for q in _config.questions:
-		rows.append([q.id, q.type, q.prompt, results.get(q.id, "")])
+		var prompt_text: String = "%s / %s" % [q.left, q.right] if q.type == "bipolar7" else q.prompt
+		rows.append([q.id, q.type, prompt_text, results.get(q.id, "")])
 	StudySession.save_table(_config.filename.get_basename() + ".csv", ["question_id", "type", "prompt", "answer"], rows)
 	StudySession.log_event("survey_submitted", {"file": _config.filename})
 	if _config.next_scene != "":

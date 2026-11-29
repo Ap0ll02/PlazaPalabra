@@ -9,6 +9,7 @@ extends CanvasLayer
 ## builds (editor runs), not exported ones.
 
 signal practice_requested(spell_id: String)
+signal closed
 
 const SpellIcons := preload("res://scripts/ui/spell_icons.gd")
 
@@ -88,6 +89,7 @@ func close() -> void:
 	is_open = false
 	Fx.fade_out(overlay)
 	StudySession.log_event("spellbook_closed")
+	closed.emit()
 
 func _in_gameplay_scene() -> bool:
 	var scene := get_tree().current_scene

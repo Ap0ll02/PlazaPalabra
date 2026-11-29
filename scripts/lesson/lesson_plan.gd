@@ -15,7 +15,7 @@ extends RefCounted
 ##   typed} | quiz {slot} | fill_blank {slot, choices} | listen_pick {slot} |
 ##   tile_reorder | contrast_pair (word order, from Adept up)
 
-const AUDIO_DIR := "res://assets/audio/voice/"
+const AUDIO_DIR := "res://sounds/"
 const AUDIO_EXTENSIONS := ["ogg", "wav", "mp3"]
 
 ## Recordings are named after the Spanish text as shown to the player, so
@@ -30,6 +30,8 @@ static func audio_key(spanish: String) -> String:
 ## Path of the recorded clip for this Spanish text, or "" if none exists yet.
 static func audio_path(spanish: String) -> String:
 	var key := audio_key(spanish)
+	if key == "fuerza":
+		key = "feuerza" # Name of the supplied recording.
 	for ext in AUDIO_EXTENSIONS:
 		var path: String = "%s%s.%s" % [AUDIO_DIR, key, ext]
 		if ResourceLoader.exists(path):

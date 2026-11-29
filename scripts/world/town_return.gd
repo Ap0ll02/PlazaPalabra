@@ -100,6 +100,7 @@ func _ready() -> void:
 	Dialogue.action_triggered.connect(_on_dialogue_action)
 	Dialogue.dialogue_ended.connect(_on_dialogue_ended)
 	Combat.finished.connect(_on_combat_finished)
+	Spellbook.closed.connect(_on_spellbook_closed)
 	Lesson.lesson_finished.connect(_on_lesson_finished)
 	jungle_exit.body_entered.connect(_on_jungle_exit_entered)
 	if GameState.has_flag("w2_bandits_defeated"):
@@ -132,6 +133,8 @@ func _on_dialogue_ended() -> void:
 	match _pending:
 		"fight":
 			_pending = ""
+			if SpellProgress.book_total() == 0:
+				_pending = "book_fight"
 			Combat.start("bandits_week2")
 		"scroll":
 			_pending = ""
@@ -139,6 +142,11 @@ func _on_dialogue_ended() -> void:
 				Dialogue.start.call_deferred(TOMAS_MISSING)
 			else:
 				Lesson.start_learn("rayo_morado", true)
+
+func _on_spellbook_closed() -> void:
+	if _pending == "book_fight" and SpellProgress.book_total() > 0:
+		_pending = ""
+		Combat.start.call_deferred("bandits_week2")
 
 func _on_combat_finished(encounter_id: String, won: bool) -> void:
 	if encounter_id != "bandits_week2":

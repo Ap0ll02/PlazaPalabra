@@ -19,6 +19,7 @@ const Config := preload("res://scripts/combat/combat_config.gd")
 const Encounters := preload("res://scripts/combat/encounters.gd")
 const CombatState := preload("res://scripts/combat/combat_state.gd")
 const SpellIcons := preload("res://scripts/ui/spell_icons.gd")
+const LessonPlan := preload("res://scripts/lesson/lesson_plan.gd")
 const INTENT_ICONS := {"attack": "rayo", "shield": "muro_de_piedra", "heal": "luz_curativa"}
 
 const DIGIT_KEYS := {
@@ -82,8 +83,10 @@ var _q_started_msec := 0
 var _enemy_queue: Array = []
 var _first_refresh := true
 var _last_hp: Dictionary = {}
+var _voice_player := AudioStreamPlayer.new()
 
 func _ready() -> void:
+	add_child(_voice_player)
 	_rng.randomize()
 	_apply_style()
 	hint_button.pressed.connect(_on_hint_pressed)
@@ -152,10 +155,10 @@ func _begin_player_turn() -> void:
 			var ui: Dictionary = _enemy_ui[index]
 			ui.intent_icon.texture = SpellIcons.get_icon(INTENT_ICONS[plan.spell.kind])
 			ui.intent_icon.visible = true
-			ui.intent_label.text = plan.spell.es
+			ui.intent_label.text = "NEXT: " + plan.spell.es
 			ui.intent_label.visible = true
 			StudySession.log_event("combat_enemy_intent", {"encounter": _encounter_id, "enemy": state.enemies[index].name, "spell": plan.spell.es, "round": state.round_number})
-	turn_label.text = "Round %d" % state.round_number
+	turn_label.text = "Round %d  •  Enemy intent shown" % state.round_number if _mechanic == "intent" else "Round %d" % state.round_number
 	_refresh_all()
 	_show_menu()
 
@@ -288,6 +291,11 @@ func _on_option_pressed(button: Button) -> void:
 	if phase != Phase.QUIZ or _answered:
 		return
 	var q: Dictionary = _questions[_q_index]
+	var spanish: String = q.es_of.get(button.text, "")
+	var audio_path := LessonPlan.audio_path(spanish)
+	if audio_path != "":
+		_voice_player.stream = load(audio_path)
+		_voice_player.play()
 	var correct: bool = button.text == q.correct
 	if not correct:
 		# A miss: show the right answer, but the player still has to pick it
@@ -298,7 +306,9 @@ func _on_option_pressed(button: Button) -> void:
 		PlayerProfile.record_error(q.word_id, q.es_of.get(button.text, button.text))
 		Praise.wrong()
 		StudySession.log_event("combat_answer", {
-			"spell_id": _spell_id, "word_id": q.word_id, "correct": false, "hinted": _q_hinted,
+				"encounter": _encounter_id, "mechanic": _mechanic, "round": state.round_number,
+				"spell_id": _spell_id, "word_id": q.word_id, "correct": false, "hinted": _q_hinted,
+				"kind": q.kind,
 			"latency_ms": Time.get_ticks_msec() - _q_started_msec,
 		})
 		for b in _hotkeys:
@@ -326,7 +336,9 @@ func _on_option_pressed(button: Button) -> void:
 		if not _q_hinted:
 			Praise.correct()
 		StudySession.log_event("combat_answer", {
+			"encounter": _encounter_id, "mechanic": _mechanic, "round": state.round_number,
 			"spell_id": _spell_id, "word_id": q.word_id, "correct": true, "hinted": _q_hinted,
+			"kind": q.kind,
 			"latency_ms": Time.get_ticks_msec() - _q_started_msec,
 		})
 		_show_text(feedback_label, "Correct!")
@@ -361,9 +373,12 @@ func _resolve_cast() -> void:
 	var result := state.resolve_cast(_spell_id, _correct_count, _combine_result, _target, _hints_used)
 	GameState.hp = state.player_hp
 	StudySession.log_event("combat_cast", {
+		"encounter": _encounter_id, "mechanic": _mechanic, "round": state.round_number,
 		"spell_id": _spell_id, "correct": _correct_count, "combine": _combine_result,
 		"accuracy": result.accuracy, "roll": result.roll, "hit": result.hit,
 		"hints": _hints_used, "bonus_pct": result.bonus_pct,
+		"target": _target if SpellBank.get_spell(_spell_id).target == "single" else -1,
+		"effects": result.events,
 	})
 	var spell := SpellBank.get_spell(_spell_id)
 	if result.hit and _correct_count >= _questions.size() - (1 if _combine_result >= 0 else 0) and _hints_used == 0:
@@ -380,7 +395,10 @@ func _resolve_cast() -> void:
 
 func _resolve_struggle() -> void:
 	var result := state.resolve_struggle(_target)
-	StudySession.log_event("combat_struggle", {})
+	StudySession.log_event("combat_struggle", {
+		"encounter": _encounter_id, "mechanic": _mechanic, "round": state.round_number,
+		"target": _target, "effects": result.events,
+	})
 	_show_result(_describe_event(result.events[0]), "Struggle")
 
 func _describe_event(ev: Dictionary) -> String:

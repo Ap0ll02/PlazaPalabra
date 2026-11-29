@@ -1,27 +1,21 @@
 extends "res://scripts/ui/survey_base.gd"
-## Standard SUS (System Usability Scale) items + the custom items drafted
-## in the design doc (perceived learning, hint helpfulness, combat
-## clarity, error tolerance, cognitive load, engagement, open-ended).
+## First post-task questionnaire from the study protocol.
 
 const QUESTIONS := [
-	{"id": "sus_1", "type": "likert5", "prompt": "I think that I would like to use this system frequently."},
-	{"id": "sus_2", "type": "likert5", "prompt": "I found the system unnecessarily complex."},
-	{"id": "sus_3", "type": "likert5", "prompt": "I thought the system was easy to use."},
-	{"id": "sus_4", "type": "likert5", "prompt": "I think that I would need the support of a technical person to be able to use this system."},
-	{"id": "sus_5", "type": "likert5", "prompt": "I found the various functions in this system were well integrated."},
-	{"id": "sus_6", "type": "likert5", "prompt": "I thought there was too much inconsistency in this system."},
-	{"id": "sus_7", "type": "likert5", "prompt": "I would imagine that most people would learn to use this system very quickly."},
-	{"id": "sus_8", "type": "likert5", "prompt": "I found the system very cumbersome to use."},
-	{"id": "sus_9", "type": "likert5", "prompt": "I felt very confident using the system."},
-	{"id": "sus_10", "type": "likert5", "prompt": "I needed to learn a lot of things before I could get going with this system."},
-	{"id": "perceived_learning", "type": "likert5", "prompt": "I feel more confident recognizing basic Spanish words after playing."},
-	{"id": "hint_helpfulness", "type": "likert5", "prompt": "The hints helped me learn, rather than just letting me skip the word."},
-	{"id": "combat_clarity", "type": "likert5", "prompt": "I understood what each part of the sentence (subject, verb, object) was doing in combat."},
-	{"id": "error_tolerance", "type": "likert5", "prompt": "I felt comfortable guessing even when I wasn't sure of a word."},
-	{"id": "cognitive_load", "type": "likert5", "prompt": "Building sentences in combat felt mentally demanding (1 = not at all, 5 = extremely)."},
-	{"id": "engagement", "type": "likert5", "prompt": "I would want to keep playing if there were more of the game."},
-	{"id": "open_confusing", "type": "text", "prompt": "What was confusing, if anything?"},
-	{"id": "open_enjoyed", "type": "text", "prompt": "What did you enjoy most?"},
+	{"id": "favorite_part", "type": "text", "prompt": "What was your favorite part of the game?"},
+	{"id": "enjoyed_game", "type": "likert5", "prompt": "I enjoyed the game."},
+	{"id": "learned_nothing", "type": "likert5", "prompt": "I feel like I didn't learn anything."},
+	{"id": "learning_engagement", "type": "likert5", "prompt": "I think the game combines learning and engaging mechanics very well."},
+	{"id": "combat_boring", "type": "likert5", "prompt": "I think the combat system is boring."},
+	{"id": "spell_mastery_useful", "type": "likert5", "prompt": "I think the spell mastery system is useful."},
+	{"id": "ueq_supportive", "type": "bipolar7", "prompt": "Decide as spontaneously as possible which opposing term better describes the game. Choose one of seven positions for each pair.", "left": "obstructive", "right": "supportive"},
+	{"id": "ueq_easy", "type": "bipolar7", "left": "complicated", "right": "easy"},
+	{"id": "ueq_efficient", "type": "bipolar7", "left": "inefficient", "right": "efficient"},
+	{"id": "ueq_clear", "type": "bipolar7", "left": "confusing", "right": "clear"},
+	{"id": "ueq_exciting", "type": "bipolar7", "left": "boring", "right": "exciting"},
+	{"id": "ueq_interesting", "type": "bipolar7", "left": "not interesting", "right": "interesting"},
+	{"id": "ueq_inventive", "type": "bipolar7", "left": "conventional", "right": "inventive"},
+	{"id": "ueq_leading_edge", "type": "bipolar7", "left": "usual", "right": "leading edge"},
 ]
 
 func _get_config() -> Dictionary:
