@@ -54,12 +54,12 @@ func _ready() -> void:
 func _process(_delta: float) -> void:
 	hud_button.visible = _in_gameplay_scene()
 
-func _input(event: InputEvent) -> void:
+func _unhandled_key_input(event: InputEvent) -> void:
 	if Lesson.is_open or Combat.is_open:
 		return
 	if not (event is InputEventKey and event.pressed and not event.echo):
 		return
-	if event.physical_keycode == KEY_B:
+	if event.physical_keycode == KEY_B and (is_open or _can_open()):
 		toggle()
 		get_viewport().set_input_as_handled()
 	elif event.physical_keycode == KEY_ESCAPE and is_open:

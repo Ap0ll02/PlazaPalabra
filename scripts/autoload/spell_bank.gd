@@ -305,6 +305,6 @@ func effect_text(spell_id: String) -> String:
 		"shield": return "Absorbs %d damage" % power
 		"heal": return "Restores %d HP" % power
 		"buff":
-			return "Your next attack does +%d%% damage (+%d%% with the extra question)" % [
-				COMBINE_BONUS_WRONG, COMBINE_BONUS_RIGHT]
+			return "Next attack: +%d%% damage (+%d%% if the extra answer is wrong)" % [
+				COMBINE_BONUS_RIGHT, COMBINE_BONUS_WRONG]
 	return ""

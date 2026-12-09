@@ -8,7 +8,8 @@ extends CanvasLayer
 ##     "node_id": {
 ##       "speaker": String,        # optional, falls back to the default
 ##                                 # speaker passed to start()
-##       "portrait": String,       # optional portrait id (e.g. "mira_worried"),
+##       "portrait": String,       # optional portrait id for speakers without
+##                                 # a fixed portrait,
 ##                                 # falls back to the default portrait passed
 ##                                 # to start(). Loads
 ##                                 # res://assets/portraits/<id>.png; if the
@@ -81,6 +82,12 @@ const VOICE_LINES := {
 }
 
 const PORTRAIT_DIR := "res://assets/portraits/"
+const SPEAKER_PORTRAITS := {
+	"Bandit": "bandit",
+	"Mira": "mira",
+	"Sombra": "sombra",
+	"Tomas": "tomas",
+}
 const TEXT_LEFT_WITH_PORTRAIT := 190.0
 const TEXT_LEFT_NO_PORTRAIT := 20.0
 
@@ -146,7 +153,10 @@ func _show_node(node_id: String) -> void:
 	if voice_path != "":
 		_voice_player.stream = load(voice_path)
 		_voice_player.play()
-	_set_portrait(node.get("portrait", _default_portrait))
+	var portrait_id: String = SPEAKER_PORTRAITS.get(
+		speaker_label.text, node.get("portrait", _default_portrait)
+	)
+	_set_portrait(portrait_id)
 
 	if node.has("on_enter"):
 		action_triggered.emit(node.on_enter)

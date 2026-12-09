@@ -171,9 +171,9 @@ func _show_menu() -> void:
 		if state.uses_left(id) <= 0:
 			continue
 		var spell := SpellBank.get_spell(id)
-		var b := _add_option("%s\n%s  -  %d mana  -  x%d left" % [
-			spell.sentence_es, SpellBank.TYPE_LABELS[spell.type], spell.mana_cost, state.uses_left(id)],
-			SpellBank.type_color(id).darkened(0.4), 58)
+		var b := _add_option("%s\n%s\n%d mana  -  x%d left" % [
+			spell.sentence_es, SpellBank.effect_text(id), spell.mana_cost, state.uses_left(id)],
+			SpellBank.type_color(id).darkened(0.4), 78)
 		b.disabled = not state.can_cast(id)
 		b.pressed.connect(_on_spell_chosen.bind(id))
 	if state.total_uses() == 0:
