@@ -167,12 +167,21 @@ func _show_menu() -> void:
 	_clear_action()
 	options_box.columns = 2
 	prompt_label.text = "Your turn - choose a spell"
+	var guided_turn := _guided_turn()
+	if not guided_turn.is_empty():
+		options_box.columns = 1
+		prompt_label.text = guided_turn.instruction
 	for id in SpellBank.all_ids():
 		if state.uses_left(id) <= 0:
 			continue
+		if not guided_turn.is_empty() and id != guided_turn.spell:
+			continue
 		var spell := SpellBank.get_spell(id)
+		var caption: String = spell.sentence_es
+		if not guided_turn.is_empty():
+			caption = "➜ %s   ·   %s" % [spell.name_es, spell.name]
 		var b := _add_option("%s\n%s\n%d mana  -  x%d left" % [
-			spell.sentence_es, SpellBank.effect_text(id), spell.mana_cost, state.uses_left(id)],
+			caption, SpellBank.effect_text(id), spell.mana_cost, state.uses_left(id)],
 			SpellBank.type_color(id).darkened(0.4), 78)
 		b.disabled = not state.can_cast(id)
 		b.pressed.connect(_on_spell_chosen.bind(id))
@@ -183,6 +192,10 @@ func _show_menu() -> void:
 		var w := _add_option("Wait a turn\nNot enough mana - regain some", Color(0.4, 0.4, 0.46), 58)
 		w.pressed.connect(_on_wait_chosen)
 	_refresh_all()
+
+func _guided_turn() -> Dictionary:
+	var turns: Array = state.encounter.get("guided_turns", [])
+	return turns[state.round_number - 1] if state.round_number <= turns.size() else {}
 
 func _on_spell_chosen(spell_id: String) -> void:
 	_spell_id = spell_id
@@ -257,11 +270,15 @@ func _show_question() -> void:
 			_show_text(detail_label, "What does \"%s\" mean in English?" % q.prompt)
 		else:
 			_show_text(detail_label, "What is \"%s\" in Spanish?" % q.prompt)
-	_show_text(translation_label, "Hit chance so far: %d%%" % state.accuracy(_spell_id, _correct_count))
+	var guided := not _guided_turn().is_empty()
+	if guided:
+		_show_text(translation_label, "➜ %s = %s" % [q.correct, q.prompt] if q.direction == "en_to_es" or q.kind == "combine" else "➜ %s = %s" % [q.prompt, q.correct])
+	else:
+		_show_text(translation_label, "Hit chance so far: %d%%" % state.accuracy(_spell_id, _correct_count))
 	for option in q.options:
 		var b := _add_option(option, OPTION_COLOR, 52)
 		b.pressed.connect(_on_option_pressed.bind(b))
-	hint_button.visible = true
+	hint_button.visible = not guided
 	_update_hint_button()
 	_refresh_all()
 

@@ -2,8 +2,9 @@ extends Node2D
 ## Tutorial: movement + scavenging first nouns, gated entrance into town.
 
 const MIN_ITEMS_TO_PROCEED := 3
+const STARTER_SPELL := "bola_de_fuego"
 
-## The ambush that follows learning the first spell. Ends in the tutorial fight.
+## The bandit interrupts the player's first scroll pickup.
 const BANDIT_DIALOGUE := {
 	"start": {
 		"speaker": "Bandit", "portrait": "bandit",
@@ -26,6 +27,7 @@ const BANDIT_DIALOGUE := {
 var _items_collected := 0
 var _toast_tween: Tween
 var _pending_fight := false
+var _pending_reward := false
 
 func _ready() -> void:
 	add_to_group("gameplay_scene")
@@ -35,7 +37,8 @@ func _ready() -> void:
 	for item in get_tree().get_nodes_in_group("scavenge_items"):
 		item.collected.connect(_on_item_collected)
 	town_entrance.body_entered.connect(_on_town_entrance_entered)
-	Lesson.lesson_finished.connect(_on_lesson_finished)
+	$ScrollBola.inspect_only = true
+	$ScrollBola.inspected.connect(_start_ambush)
 	Dialogue.action_triggered.connect(_on_dialogue_action)
 	Dialogue.dialogue_ended.connect(_on_dialogue_ended)
 	Combat.finished.connect(_on_combat_finished)
@@ -53,19 +56,18 @@ func _update_progress_label() -> void:
 func _entry_blocker() -> String:
 	if _items_collected < MIN_ITEMS_TO_PROCEED:
 		return "Find a few more things before heading into town."
-	if not SpellProgress.knows("bola_de_fuego"):
-		return "That glowing scroll near the wreck... you should look at it first."
 	if not GameState.has_flag("bandit_defeated"):
-		return "You can't leave with that bandit still around."
+		return "That glowing scroll near the wreck... you should look at it first."
+	if not SpellProgress.knows(STARTER_SPELL):
+		return "Read the scroll and learn Fireball before heading to town."
 	return ""
 
 # --- The ambush --------------------------------------------------------------
 
-func _on_lesson_finished(spell_id: String, mode: String) -> void:
-	if mode == "learn" and spell_id == "bola_de_fuego" and not GameState.has_flag("bandit_defeated"):
-		_start_ambush.call_deferred()
-
 func _start_ambush() -> void:
+	if GameState.has_flag("bandit_defeated"):
+		Lesson.start_learn(STARTER_SPELL, true)
+		return
 	bandit.visible = true
 	Dialogue.start(BANDIT_DIALOGUE, "start", "Bandit", "bandit")
 
@@ -78,6 +80,9 @@ func _on_dialogue_ended() -> void:
 	if _pending_fight:
 		_pending_fight = false
 		Combat.start("bandit_tutorial")
+	elif _pending_reward:
+		_pending_reward = false
+		Lesson.start_learn(STARTER_SPELL, true)
 
 func _on_combat_finished(encounter_id: String, won: bool) -> void:
 	if encounter_id != "bandit_tutorial":
@@ -85,6 +90,7 @@ func _on_combat_finished(encounter_id: String, won: bool) -> void:
 	if won:
 		GameState.set_flag("bandit_defeated", true)
 		bandit.visible = false
+		_pending_reward = true
 		Dialogue.show_message("The bandit scrambles off into the wreckage, clutching his bruises. The scroll is yours to keep.")
 	else:
 		_start_ambush.call_deferred()

@@ -18,11 +18,14 @@ const SCROLL_WIDTH := 64.0
 const BOB_HEIGHT := 5.0
 const BOB_SECONDS := 1.8
 
+signal inspected
+
 @export var spell_id: String = ""
 @export var flavor_text: String = ""
 @export var required := false
 @export var reveal_group: String = ""
 
+var inspect_only := false
 var _intro_shown := false
 var _sprite: Sprite2D
 var _glow: Sprite2D
@@ -83,13 +86,16 @@ func _on_interact() -> void:
 		return
 	if flavor_text != "" and not _intro_shown:
 		_intro_shown = true
-		Dialogue.dialogue_ended.connect(_start_lesson, CONNECT_ONE_SHOT)
+		Dialogue.dialogue_ended.connect(_finish_inspection, CONNECT_ONE_SHOT)
 		Dialogue.show_message(flavor_text)
 	else:
-		_start_lesson()
+		_finish_inspection()
 
-func _start_lesson() -> void:
-	Lesson.start_learn(spell_id, required)
+func _finish_inspection() -> void:
+	if inspect_only:
+		inspected.emit()
+	else:
+		Lesson.start_learn(spell_id, required)
 
 func _on_lesson_finished(finished_id: String, mode: String) -> void:
 	if mode == "learn" and finished_id == spell_id:

@@ -2,7 +2,8 @@ extends RefCounted
 ## Encounter definitions. Add an entry to make a new fight.
 ##
 ##   title          shown at the top of the battle screen
-##   accuracy_bonus flat % added to every cast (used to soften the tutorial)
+##   accuracy_bonus flat % added to every cast
+##   guided_turns   one spell and instruction per round
 ##   hp_floor       if > 0 the player can't drop below this HP (can't lose)
 ##   start_mana     mana on turn one (defaults to MANA_MAX)
 ##   loadout        spell_id -> number of uses this fight
@@ -33,14 +34,20 @@ const TOMAS_SPAR := {
 const ENCOUNTERS := {
 	"bandit_tutorial": {
 		"title": "Ambush!",
-		"accuracy_bonus": 50,
+		"accuracy_bonus": 100,
 		"hp_floor": 1,
 		"start_mana": 8,
-		"loadout": {"bola_de_fuego": 4},
+		"loadout": {"rayo": 1, "muro_de_piedra": 1, "furia": 1, "bola_de_fuego": 1},
+		"guided_turns": [
+			{"spell": "rayo", "instruction": "Hit the bandit with Lightning Bolt."},
+			{"spell": "muro_de_piedra", "instruction": "Raise Stone Wall to absorb the bandit's next hit."},
+			{"spell": "furia", "instruction": "Cast Fury to boost your next attack."},
+			{"spell": "bola_de_fuego", "instruction": "Finish with Fireball. Add “with force” for the full Fury boost."},
+		],
 		"win": "all",
 		"enemies": [
 			{
-				"name": "Bandit", "hp": 50, "color": Color(0.55, 0.4, 0.3),
+				"name": "Bandit", "hp": 55, "color": Color(0.55, 0.4, 0.3),
 				"spells": [
 					{"es": "¡Te golpeo!", "en": "I hit you!", "kind": "attack", "power": 6},
 					{"es": "¡Te empujo!", "en": "I push you!", "kind": "attack", "power": 4},
