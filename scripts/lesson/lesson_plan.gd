@@ -3,6 +3,7 @@ extends RefCounted
 ## difficulty ladder can be tuned and tested in one place.
 ##
 ## learn:    translate (tiles) -> build (guided) -> 1 cast-style question
+##           the starter spell introduces the guided build first
 ## practice: build + one extra exercise, both chosen by mastery tier:
 ##   Novice       guided build, fixed order, 3 choices   + assemble English tiles
 ##   Adept        guided build, shuffled order           + type the English
@@ -68,11 +69,14 @@ static func _build(guided: bool, shuffled: bool, choices: int, typed: bool, rng:
 
 static func build_plan(spell_id: String, mode: String, tier: int, rng: RandomNumberGenerator) -> Array:
 	if mode == "learn":
-		return [
+		var exercises := [
 			{"kind": "translate_tiles"},
 			_build(true, false, 3, false, rng),
 			{"kind": "quiz", "slot": rng.randi_range(0, 2)},
 		]
+		if SpellBank.get_spell(spell_id).get("source") == "tutorial":
+			exercises = [exercises[1], exercises[0], exercises[2]]
+		return exercises
 
 	match tier:
 		0:

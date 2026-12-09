@@ -31,7 +31,7 @@ const COMBINE_BONUS_RIGHT := 100
 
 ## Mastery tiers, keyed by number of practice builds. Parallel arrays.
 const TIER_NAMES := ["Novice", "Adept", "Advanced", "Master", "Grandmaster"]
-const TIER_THRESHOLDS := [0, 4, 10, 15, 25]
+const TIER_THRESHOLDS := [0, 2, 5, 8, 15]
 ## Flat accuracy added to a spell's base accuracy at each tier.
 const TIER_ACCURACY_BONUS := [0, 5, 10, 15, 20]
 ## How many copies of the spell fit in a loadout at each tier.

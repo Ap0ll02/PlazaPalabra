@@ -17,6 +17,7 @@ const Fx := preload("res://scripts/ui/fx.gd")
 var is_open := false
 
 var _selected := ""
+var _guided_spell := ""
 
 @onready var hud_button: Button = $HudButton
 @onready var overlay: Control = $Overlay
@@ -54,6 +55,25 @@ func _ready() -> void:
 func _process(_delta: float) -> void:
 	hud_button.visible = _in_gameplay_scene()
 
+func start_loadout_guide(spell_id: String) -> void:
+	_guided_spell = spell_id
+	hud_button.text = "➜ Spellbook [B]"
+	hud_button.self_modulate = Color(1.0, 0.85, 0.55)
+
+func end_loadout_guide() -> void:
+	if _guided_spell == "":
+		return
+	_guided_spell = ""
+	hud_button.text = "Spellbook [B]"
+	hud_button.self_modulate = Color.WHITE
+	close_button.text = "Close [B]"
+	close_button.disabled = false
+	practice_button.disabled = false
+	note_label.text = ""
+
+func _guided_copies_remaining() -> int:
+	return SpellProgress.copy_cap(_guided_spell) - SpellProgress.book_copies(_guided_spell)
+
 func _unhandled_key_input(event: InputEvent) -> void:
 	if Lesson.is_open or Combat.is_open:
 		return
@@ -86,6 +106,9 @@ func open_with_note(note: String) -> void:
 	note_label.text = note
 
 func close() -> void:
+	if _guided_spell != "" and _guided_copies_remaining() > 0:
+		return
+	end_loadout_guide()
 	is_open = false
 	Fx.fade_out(overlay)
 	StudySession.log_event("spellbook_closed")
@@ -126,6 +149,15 @@ func _refresh() -> void:
 		SpellProgress.book_total(), SpellBank.BOOK_SLOTS]
 
 	_show_details(_selected)
+	if _guided_spell != "":
+		var remaining := _guided_copies_remaining()
+		close_button.disabled = remaining > 0
+		close_button.text = "Close [B]" if remaining > 0 else "➜ Close [B]"
+		practice_button.disabled = true
+		if remaining > 0:
+			note_label.text = "← Click Fireball to add %d more. Each copy gives you one cast." % remaining
+		else:
+			note_label.text = "Fireball loaded. Close the book to continue."
 
 # --- Widgets -------------------------------------------------------------------
 
@@ -195,7 +227,10 @@ func _make_card(id: String) -> Button:
 	col.alignment = BoxContainer.ALIGNMENT_CENTER
 	col.add_theme_constant_override("separation", 0)
 	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	col.add_child(_label(spell.name_es, 18))
+	var guided := id == _guided_spell and _guided_copies_remaining() > 0
+	if guided:
+		_style_button(b, Color(0.46, 0.33, 0.15))
+	col.add_child(_label("➜ " + spell.name_es if guided else spell.name_es, 18))
 	col.add_child(_label(SpellBank.effect_text(id), 13, Color(1, 1, 1, 0.85)))
 	col.add_child(_label("%d mana  -  %s  -  in book %d / %d" % [
 		spell.mana_cost, SpellProgress.tier_name(id),
@@ -240,12 +275,12 @@ func _on_card_pressed(spell_id: String) -> void:
 	if reason != "":
 		note_label.text = reason
 		return
-	SpellProgress.add_to_book(spell_id)
 	note_label.text = ""
+	SpellProgress.add_to_book(spell_id)
 
 func _on_slot_pressed(spell_id: String) -> void:
-	SpellProgress.remove_from_book(spell_id)
 	note_label.text = ""
+	SpellProgress.remove_from_book(spell_id)
 
 func _select(spell_id: String) -> void:
 	if spell_id == _selected:

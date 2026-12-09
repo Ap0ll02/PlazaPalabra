@@ -39,6 +39,8 @@ func _ready() -> void:
 	town_entrance.body_entered.connect(_on_town_entrance_entered)
 	$ScrollBola.inspect_only = true
 	$ScrollBola.inspected.connect(_start_ambush)
+	Lesson.lesson_finished.connect(_on_lesson_finished)
+	tree_exiting.connect(Spellbook.end_loadout_guide)
 	Dialogue.action_triggered.connect(_on_dialogue_action)
 	Dialogue.dialogue_ended.connect(_on_dialogue_ended)
 	Combat.finished.connect(_on_combat_finished)
@@ -60,7 +62,15 @@ func _entry_blocker() -> String:
 		return "That glowing scroll near the wreck... you should look at it first."
 	if not SpellProgress.knows(STARTER_SPELL):
 		return "Read the scroll and learn Fireball before heading to town."
+	if SpellProgress.book_copies(STARTER_SPELL) < SpellProgress.copy_cap(STARTER_SPELL):
+		Spellbook.start_loadout_guide(STARTER_SPELL)
+		return "Open your spellbook [B] and add both Fireball copies."
 	return ""
+
+func _on_lesson_finished(spell_id: String, mode: String) -> void:
+	if spell_id == STARTER_SPELL and mode == "learn":
+		Spellbook.start_loadout_guide(STARTER_SPELL)
+		_show_toast("Open your spellbook [B] and add both Fireball copies.")
 
 # --- The ambush --------------------------------------------------------------
 
