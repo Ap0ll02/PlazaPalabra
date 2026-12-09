@@ -40,7 +40,7 @@ const ENCOUNTERS := {
 		"loadout": {"rayo": 1, "muro_de_piedra": 1, "furia": 1, "bola_de_fuego": 1},
 		"guided_turns": [
 			{"spell": "rayo", "instruction": "Hit the bandit with Lightning Bolt."},
-			{"spell": "muro_de_piedra", "instruction": "Raise Stone Wall to absorb the bandit's next hit."},
+			{"spell": "muro_de_piedra", "instruction": "The bandit is winding up a 60-damage hit. Raise Stone Wall to block 20."},
 			{"spell": "furia", "instruction": "Cast Fury to boost your next attack."},
 			{"spell": "bola_de_fuego", "instruction": "Finish with Fireball. Add “with force” for the full Fury boost."},
 		],
@@ -48,6 +48,9 @@ const ENCOUNTERS := {
 		"enemies": [
 			{
 				"name": "Bandit", "hp": 55, "color": Color(0.55, 0.4, 0.3),
+				"round_spells": {
+					2: {"es": "¡Te doy un golpe fuerte!", "en": "I strike you hard!", "kind": "attack", "power": 60},
+				},
 				"spells": [
 					{"es": "¡Te golpeo!", "en": "I hit you!", "kind": "attack", "power": 6},
 					{"es": "¡Te empujo!", "en": "I push you!", "kind": "attack", "power": 4},

@@ -36,6 +36,7 @@ func _init(enc: Dictionary, rng_: RandomNumberGenerator, max_hp: int) -> void:
 			"name": e.name, "hp": e.hp, "max_hp": e.hp, "shield": 0,
 			"spells": e.spells, "color": e.get("color", Color.GRAY), "boss": e.get("boss", false),
 			"phase2": e.get("phase2", {}), "phase2_on": false,
+			"round_spells": e.get("round_spells", {}),
 		})
 
 # --- Queries ---------------------------------------------------------------
@@ -243,7 +244,9 @@ func plan_enemy_action(index: int) -> Dictionary:
 		e.phase2_on = true
 		e.spells = e.phase2.spells
 		phase_line = {"es": e.phase2.es, "en": e.phase2.en}
-	var spell: Dictionary = e.spells[rng.randi_range(0, e.spells.size() - 1)]
+	var spell: Dictionary = e.round_spells.get(round_number, {})
+	if spell.is_empty():
+		spell = e.spells[rng.randi_range(0, e.spells.size() - 1)]
 	var plan := {"spell": spell, "phase_change": phase_line}
 	planned_enemy_actions[index] = plan
 	return plan

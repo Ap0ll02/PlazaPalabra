@@ -187,7 +187,7 @@ func _show_menu() -> void:
 		b.disabled = not state.can_cast(id)
 		b.pressed.connect(_on_spell_chosen.bind(id))
 		if not guided_turn.is_empty():
-			Fx.point_at(b, true, -10)
+			Fx.point_at(b, true)
 	if state.total_uses() == 0:
 		var s := _add_option("Struggle\nA weak move - no mana, no quiz", Color(0.4, 0.4, 0.46), 58)
 		s.pressed.connect(_on_struggle_chosen)
@@ -552,11 +552,11 @@ func _build_enemies() -> void:
 		var figure: CanvasItem
 		if ENEMY_PORTRAITS.has(e.name):
 			var portrait := TextureRect.new()
-			portrait.texture = ENEMY_PORTRAITS[e.name]
-			portrait.position = Vector2(22, 38)
-			portrait.size = Vector2(156, 124)
 			portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 			portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			portrait.texture = ENEMY_PORTRAITS[e.name]
+			portrait.position = Vector2(32, 24)
+			portrait.size = Vector2(136, 136)
 			portrait.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			figure = portrait
 		else:
@@ -573,12 +573,12 @@ func _build_enemies() -> void:
 
 		var name_label := _label(e.name, 18, Vector2(0, 172), 200)
 		var intent_icon := TextureRect.new()
-		intent_icon.position = Vector2(4, 4)
+		intent_icon.position = Vector2(4, -16)
 		intent_icon.size = Vector2(28, 28)
 		intent_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		intent_icon.visible = false
 		intent_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		var intent_label := _label("", 13, Vector2(36, 2), 162)
+		var intent_label := _label("", 13, Vector2(36, -18), 162)
 		intent_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		intent_label.size.y = 46
 		intent_label.visible = false
@@ -696,7 +696,7 @@ func _apply_style() -> void:
 	_style_bar(mana_bar, MANA_COLOR)
 	for l in [hp_label, mana_label]:
 		_outline(l)
-	var player_shadow := _shadow($Overlay/PlayerBox/Figure.position + Vector2(0, 52), 46)
+	var player_shadow := _shadow($Overlay/PlayerBox/Figure.position + Vector2(0, 62), 46)
 	$Overlay/PlayerBox.add_child(player_shadow)
 	$Overlay/PlayerBox.move_child(player_shadow, 0)
 
@@ -799,7 +799,12 @@ func _add_spell_card(spell_id: String) -> Button:
 	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	contents.add_child(icon)
-	var lines := [spell.name_es, SpellBank.effect_text(spell_id),
+	var effect := SpellBank.effect_text(spell_id)
+	if spell_id == "furia":
+		effect = "Next attack boost\n+%d%% on success\n+%d%% on fail" % [
+			SpellBank.COMBINE_BONUS_RIGHT, SpellBank.COMBINE_BONUS_WRONG,
+		]
+	var lines := [spell.name_es, effect,
 		"%d mana · %d left" % [spell.mana_cost, state.uses_left(spell_id)]]
 	for i in lines.size():
 		var label := _label(lines[i], 16 if i == 0 else 13, Vector2.ZERO, 0)

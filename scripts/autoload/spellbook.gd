@@ -251,6 +251,7 @@ func _make_card(id: String) -> Button:
 		SpellProgress.book_copies(id), SpellProgress.copy_cap(id)], 13, Color(1, 1, 1, 0.65)))
 	row.add_child(col)
 	if guided:
+		row.offset_right -= 80
 		Fx.point_at(b, true, 52)
 	b.pressed.connect(_on_card_pressed.bind(id))
 	b.mouse_entered.connect(_select.bind(id))

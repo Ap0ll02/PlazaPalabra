@@ -43,7 +43,7 @@ static func fade_text(label: Label, text: String, duration: float = TEXT_FADE) -
 		fade_in(label, duration)
 
 ## A bouncing pointer that overlays a control without intercepting clicks.
-static func point_at(target: Control, from_right: bool = false, inset: float = 0.0) -> void:
+static func point_at(target: Control, from_right: bool = false, inset: float = -34.0) -> void:
 	clear_pointer(target)
 	var anchor := Control.new()
 	anchor.name = "TutorialPointer"
