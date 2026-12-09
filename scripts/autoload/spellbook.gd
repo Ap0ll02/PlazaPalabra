@@ -23,6 +23,10 @@ var _guided_spell := ""
 @onready var overlay: Control = $Overlay
 @onready var close_button: Button = $Overlay/Book/CloseButton
 @onready var spell_list: VBoxContainer = $Overlay/Book/LeftPage/SpellList
+@onready var library_header: Label = $Overlay/Book/LibraryHeader
+@onready var library_header_text: String = library_header.text
+@onready var library_header_color: Color = library_header.get_theme_color("font_color")
+@onready var library_header_size: int = library_header.get_theme_font_size("font_size")
 @onready var slot_grid: GridContainer = $Overlay/Book/RightPage/SlotGrid
 @onready var book_header: Label = $Overlay/Book/RightPage/BookHeader
 @onready var note_label: Label = $Overlay/Book/RightPage/NoteLabel
@@ -57,19 +61,21 @@ func _process(_delta: float) -> void:
 
 func start_loadout_guide(spell_id: String) -> void:
 	_guided_spell = spell_id
-	hud_button.text = "➜ Spellbook [B]"
+	Fx.point_at(hud_button)
 	hud_button.self_modulate = Color(1.0, 0.85, 0.55)
 
 func end_loadout_guide() -> void:
 	if _guided_spell == "":
 		return
 	_guided_spell = ""
-	hud_button.text = "Spellbook [B]"
+	Fx.clear_pointer(hud_button)
+	Fx.clear_pointer(close_button)
 	hud_button.self_modulate = Color.WHITE
 	close_button.text = "Close [B]"
 	close_button.disabled = false
 	practice_button.disabled = false
 	note_label.text = ""
+	_show_library_instruction(false)
 
 func _guided_copies_remaining() -> int:
 	return SpellProgress.copy_cap(_guided_spell) - SpellProgress.book_copies(_guided_spell)
@@ -152,12 +158,20 @@ func _refresh() -> void:
 	if _guided_spell != "":
 		var remaining := _guided_copies_remaining()
 		close_button.disabled = remaining > 0
-		close_button.text = "Close [B]" if remaining > 0 else "➜ Close [B]"
+		Fx.clear_pointer(hud_button)
 		practice_button.disabled = true
+		_show_library_instruction(remaining > 0)
 		if remaining > 0:
-			note_label.text = "← Click Fireball to add %d more. Each copy gives you one cast." % remaining
+			Fx.clear_pointer(close_button)
+			note_label.text = "%d left to add. Each copy gives you one cast." % remaining
 		else:
+			Fx.point_at(close_button)
 			note_label.text = "Fireball loaded. Close the book to continue."
+
+func _show_library_instruction(guided: bool) -> void:
+	library_header.text = "Click Fireball to add it to your deck." if guided else library_header_text
+	library_header.add_theme_color_override("font_color", Color(1.0, 0.82, 0.36) if guided else library_header_color)
+	library_header.add_theme_font_size_override("font_size", 20 if guided else library_header_size)
 
 # --- Widgets -------------------------------------------------------------------
 
@@ -230,12 +244,14 @@ func _make_card(id: String) -> Button:
 	var guided := id == _guided_spell and _guided_copies_remaining() > 0
 	if guided:
 		_style_button(b, Color(0.46, 0.33, 0.15))
-	col.add_child(_label("➜ " + spell.name_es if guided else spell.name_es, 18))
+	col.add_child(_label(spell.name_es, 18))
 	col.add_child(_label(SpellBank.effect_text(id), 13, Color(1, 1, 1, 0.85)))
 	col.add_child(_label("%d mana  -  %s  -  in book %d / %d" % [
 		spell.mana_cost, SpellProgress.tier_name(id),
 		SpellProgress.book_copies(id), SpellProgress.copy_cap(id)], 13, Color(1, 1, 1, 0.65)))
 	row.add_child(col)
+	if guided:
+		Fx.point_at(b, true, 52)
 	b.pressed.connect(_on_card_pressed.bind(id))
 	b.mouse_entered.connect(_select.bind(id))
 	b.focus_entered.connect(_select.bind(id))

@@ -13,6 +13,12 @@ var _known: Dictionary = {}
 ## The spellbook loadout: spell_id -> copies carried into a fight.
 var book: Dictionary = {}
 
+func clear() -> void:
+	_known.clear()
+	book.clear()
+	spells_changed.emit()
+	book_changed.emit()
+
 func learn_spell(spell_id: String) -> void:
 	if _known.has(spell_id) or not SpellBank.has_spell(spell_id):
 		return

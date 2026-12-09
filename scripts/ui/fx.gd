@@ -41,3 +41,40 @@ static func fade_text(label: Label, text: String, duration: float = TEXT_FADE) -
 		label.modulate.a = 1.0
 	else:
 		fade_in(label, duration)
+
+## A bouncing pointer that overlays a control without intercepting clicks.
+static func point_at(target: Control, from_right: bool = false, inset: float = 0.0) -> void:
+	clear_pointer(target)
+	var anchor := Control.new()
+	anchor.name = "TutorialPointer"
+	anchor.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	anchor.z_index = 10
+	target.add_child(anchor)
+	anchor.set_anchors_and_offsets_preset(
+		Control.PRESET_CENTER_RIGHT if from_right else Control.PRESET_CENTER_LEFT
+	)
+	anchor.position.x += -inset if from_right else inset
+	var arrow := Polygon2D.new()
+	arrow.polygon = PackedVector2Array([
+		Vector2(-48, -9), Vector2(-18, -9), Vector2(-18, -21), Vector2(10, 0),
+		Vector2(-18, 21), Vector2(-18, 9), Vector2(-48, 9),
+	])
+	arrow.color = Color("#ffd34e")
+	arrow.scale.x = -1.0 if from_right else 1.0
+	anchor.add_child(arrow)
+	var outline := Line2D.new()
+	outline.points = arrow.polygon
+	outline.closed = true
+	outline.width = 4
+	outline.default_color = Color("#352309")
+	outline.antialiased = true
+	arrow.add_child(outline)
+	var bounce := arrow.create_tween().set_loops().set_trans(Tween.TRANS_SINE)
+	bounce.tween_property(arrow, "position:x", -18.0 if from_right else 18.0, 0.42)
+	bounce.tween_property(arrow, "position:x", 0.0, 0.42)
+
+static func clear_pointer(target: Control) -> void:
+	var pointer := target.get_node_or_null("TutorialPointer")
+	if pointer != null:
+		target.remove_child(pointer)
+		pointer.queue_free()

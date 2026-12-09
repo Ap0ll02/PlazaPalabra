@@ -109,6 +109,9 @@ func _begin(spell_id: String, mode: String, required: bool) -> void:
 
 # --- Flow ------------------------------------------------------------------
 
+func _is_starter_lesson() -> bool:
+	return _mode == "learn" and SpellBank.get_spell(_spell_id).get("source") == "tutorial"
+
 func _run_exercise() -> void:
 	_audio_sequence += 1
 	audio_player.stop()
@@ -134,6 +137,10 @@ func _run_exercise() -> void:
 		"quiz", "fill_blank", "listen_pick": _setup_choice(spec)
 		"tile_reorder": _setup_tile_reorder()
 		"contrast_pair": _setup_contrast_pair()
+	if _is_starter_lesson():
+		guide_label.autowrap_mode = TextServer.AUTOWRAP_OFF
+		guide_label.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		Fx.point_at(guide_label)
 
 func _on_continue() -> void:
 	if _ex.get("kind", "") == "done":
@@ -153,6 +160,11 @@ func _exercise_complete(message: String) -> void:
 	_set_feedback(message, RIGHT_COLOR)
 	continue_button.text = ("Continue" if _step + 1 < _plan.size() else "Finish") + "  [Enter]"
 	continue_button.visible = true
+	if _is_starter_lesson():
+		Fx.clear_pointer(guide_label)
+		if _ex.has("check"):
+			Fx.clear_pointer(_ex.check)
+		Fx.point_at(continue_button, true)
 	StudySession.log_event("lesson_exercise_done", {
 		"spell_id": _spell_id, "kind": _ex.kind, "mistakes": _exercise_mistakes,
 	})
@@ -184,6 +196,8 @@ func _finish() -> void:
 		Praise.celebrate("Flawless!")
 	continue_button.text = "Done"
 	continue_button.visible = true
+	if _is_starter_lesson():
+		Fx.point_at(continue_button, true)
 	_ex = {"kind": "done"}
 	StudySession.log_event("lesson_completed", {
 		"spell_id": _spell_id, "mode": _mode, "mistakes": _lesson_mistakes,
@@ -486,6 +500,7 @@ func _on_tile_pressed(tile: Button) -> void:
 	placed.pressed.connect(_on_placed_tile_pressed.bind(placed, tile))
 	_ex.answer_row.add_child(placed)
 	_ex.placed.append(placed)
+	_update_starter_tile_pointer()
 
 func _on_placed_tile_pressed(placed: Button, tile: Button) -> void:
 	if _ex.get("kind", "") != "tiles" or _ex.complete:
@@ -494,6 +509,20 @@ func _on_placed_tile_pressed(placed: Button, tile: Button) -> void:
 	_ex.placed.erase(placed)
 	_ex.answer_row.remove_child(placed)
 	placed.queue_free()
+	_update_starter_tile_pointer()
+
+func _update_starter_tile_pointer() -> void:
+	if not _is_starter_lesson():
+		return
+	var spell := SpellBank.get_spell(_spell_id)
+	if _ex.placed.size() >= spell.sentence_en.split(" ").size():
+		Fx.clear_pointer(guide_label)
+		if not _ex.check.has_node("TutorialPointer"):
+			Fx.point_at(_ex.check)
+	else:
+		Fx.clear_pointer(_ex.check)
+		if not guide_label.has_node("TutorialPointer"):
+			Fx.point_at(guide_label)
 
 func _on_tiles_check() -> void:
 	if _ex.get("kind", "") != "tiles" or _ex.complete:
@@ -792,6 +821,10 @@ func _set_feedback(text: String, color: Color = Color.WHITE) -> void:
 	Fx.fade_text(feedback_label, text, 0.2)
 
 func _clear_content() -> void:
+	Fx.clear_pointer(continue_button)
+	Fx.clear_pointer(guide_label)
+	guide_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	guide_label.size_flags_horizontal = Control.SIZE_FILL
 	for child in content.get_children():
 		content.remove_child(child)
 		child.queue_free()

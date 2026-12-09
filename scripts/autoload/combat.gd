@@ -51,11 +51,15 @@ var phase := Phase.NONE
 @onready var mana_label: Label = $Overlay/PlayerBox/ManaLabel
 @onready var prompt_label: Label = $Overlay/ActionPanel/ActionBox/PromptLabel
 @onready var detail_label: Label = $Overlay/ActionPanel/ActionBox/DetailLabel
-@onready var options_box: GridContainer = $Overlay/ActionPanel/ActionBox/OptionsBox
+@onready var options_scroll: ScrollContainer = $Overlay/ActionPanel/ActionBox/OptionsScroll
+@onready var options_box: GridContainer = $Overlay/ActionPanel/ActionBox/OptionsScroll/OptionsBox
+@onready var action_panel: Panel = $Overlay/ActionPanel
+@onready var action_panel_top: float = action_panel.offset_top
 @onready var translation_label: Label = $Overlay/ActionPanel/ActionBox/TranslationLabel
 @onready var feedback_label: Label = $Overlay/ActionPanel/ActionBox/FeedbackLabel
 @onready var hint_button: Button = $Overlay/ActionPanel/ActionBox/ButtonRow/HintButton
 @onready var back_button: Button = $Overlay/ActionPanel/ActionBox/ButtonRow/BackButton
+@onready var pass_button: Button = $Overlay/ActionPanel/ActionBox/ButtonRow/PassButton
 @onready var next_button: Button = $Overlay/ActionPanel/ActionBox/ButtonRow/NextButton
 
 var _rng := RandomNumberGenerator.new()
@@ -91,6 +95,7 @@ func _ready() -> void:
 	_apply_style()
 	hint_button.pressed.connect(_on_hint_pressed)
 	back_button.pressed.connect(_show_menu)
+	pass_button.pressed.connect(_on_wait_chosen)
 	next_button.pressed.connect(_on_next_pressed)
 
 # --- Entry / exit ------------------------------------------------------------
@@ -133,7 +138,7 @@ func _end(won: bool) -> void:
 		Praise.celebrate("Victory!")
 	_show_text(feedback_label, ("Tomas is down to 20% HP. Spar complete." if _encounter_id.begins_with("tomas_spar") else "You won the fight.") if won else "You couldn't keep going.")
 	next_button.text = "Continue  [Enter]"
-	next_button.visible = true
+	_show_next_button()
 	StudySession.log_event("combat_ended", {
 		"encounter": _encounter_id, "mechanic": _mechanic, "won": won, "rounds": state.round_number, "hp_left": state.player_hp,
 	})
@@ -165,7 +170,9 @@ func _begin_player_turn() -> void:
 func _show_menu() -> void:
 	phase = Phase.MENU
 	_clear_action()
-	options_box.columns = 2
+	action_panel.offset_top = 378.0
+	options_box.columns = maxi(SpellBank.BOOK_SLOTS, state.loadout.size())
+	options_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
 	prompt_label.text = "Your turn - choose a spell"
 	var guided_turn := _guided_turn()
 	if not guided_turn.is_empty():
@@ -176,21 +183,15 @@ func _show_menu() -> void:
 			continue
 		if not guided_turn.is_empty() and id != guided_turn.spell:
 			continue
-		var spell := SpellBank.get_spell(id)
-		var caption: String = spell.sentence_es
-		if not guided_turn.is_empty():
-			caption = "➜ %s   ·   %s" % [spell.name_es, spell.name]
-		var b := _add_option("%s\n%s\n%d mana  -  x%d left" % [
-			caption, SpellBank.effect_text(id), spell.mana_cost, state.uses_left(id)],
-			SpellBank.type_color(id).darkened(0.4), 78)
+		var b := _add_spell_card(id)
 		b.disabled = not state.can_cast(id)
 		b.pressed.connect(_on_spell_chosen.bind(id))
+		if not guided_turn.is_empty():
+			Fx.point_at(b, true, -10)
 	if state.total_uses() == 0:
 		var s := _add_option("Struggle\nA weak move - no mana, no quiz", Color(0.4, 0.4, 0.46), 58)
 		s.pressed.connect(_on_struggle_chosen)
-	elif not state.any_castable():
-		var w := _add_option("Wait a turn\nNot enough mana - regain some", Color(0.4, 0.4, 0.46), 58)
-		w.pressed.connect(_on_wait_chosen)
+	pass_button.visible = guided_turn.is_empty()
 	_refresh_all()
 
 func _guided_turn() -> Dictionary:
@@ -215,7 +216,7 @@ func _on_struggle_chosen() -> void:
 
 func _on_wait_chosen() -> void:
 	_spell_id = ""
-	_show_result("You wait and gather yourself.", "")
+	_show_result("You pass. Recover mana at the start of your next turn.", "Pass")
 
 func _begin_target_select(then: Callable) -> void:
 	phase = Phase.TARGET
@@ -272,7 +273,10 @@ func _show_question() -> void:
 			_show_text(detail_label, "What is \"%s\" in Spanish?" % q.prompt)
 	var guided := not _guided_turn().is_empty()
 	if guided:
-		_show_text(translation_label, "➜ %s = %s" % [q.correct, q.prompt] if q.direction == "en_to_es" or q.kind == "combine" else "➜ %s = %s" % [q.prompt, q.correct])
+		_show_text(translation_label, "%s = %s" % [q.correct, q.prompt] if q.direction == "en_to_es" else "%s = %s" % [q.prompt, q.correct])
+		translation_label.autowrap_mode = TextServer.AUTOWRAP_OFF
+		translation_label.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		Fx.point_at(translation_label)
 	else:
 		_show_text(translation_label, "Hit chance so far: %d%%" % state.accuracy(_spell_id, _correct_count))
 	for option in q.options:
@@ -365,9 +369,10 @@ func _on_option_pressed(button: Button) -> void:
 			_style_option(b, RIGHT_COLOR.darkened(0.3))
 	feedback_label.add_theme_color_override("font_color", RIGHT_COLOR)
 	_show_text(translation_label, "Hit chance now: %d%%" % state.accuracy(_spell_id, _correct_count))
+	Fx.clear_pointer(translation_label)
 	hint_button.disabled = true
 	next_button.text = ("Next" if _q_index + 1 < _questions.size() else "Cast!") + "  [Enter]"
-	next_button.visible = true
+	_show_next_button()
 
 func _on_next_pressed() -> void:
 	match phase:
@@ -439,7 +444,7 @@ func _show_result(text: String, title: String) -> void:
 	_show_text(feedback_label, text)
 	feedback_label.add_theme_color_override("font_color", Color.WHITE)
 	next_button.text = "Continue  [Enter]"
-	next_button.visible = true
+	_show_next_button()
 	_refresh_all()
 
 func _after_player_action() -> void:
@@ -493,7 +498,7 @@ func _next_enemy() -> void:
 	feedback_label.add_theme_color_override("font_color", Color.WHITE)
 	_schedule_translation(line_en)
 	next_button.text = "Continue  [Enter]"
-	next_button.visible = true
+	_show_next_button()
 	_refresh_all()
 
 ## The English line fades in after a moment, so the player gets a chance to
@@ -518,6 +523,15 @@ func _after_enemy_action() -> void:
 
 # --- Display ---------------------------------------------------------------------
 
+const ENEMY_PORTRAITS := {
+	"Tomas": preload("res://assets/portraits/tomas.png"),
+	"Sombra": preload("res://assets/portraits/sombra.png"),
+	"Bandit": preload("res://assets/portraits/bandit.png"),
+	"Bandit Chief": preload("res://assets/portraits/bandit.png"),
+	"Thug": preload("res://assets/portraits/bandit.png"),
+	"Lookout": preload("res://assets/portraits/bandit.png"),
+}
+
 func _build_enemies() -> void:
 	for child in enemy_row.get_children():
 		enemy_row.remove_child(child)
@@ -535,10 +549,22 @@ func _build_enemies() -> void:
 			b.add_theme_stylebox_override(s, clear)
 		b.pressed.connect(_on_enemy_pressed.bind(i))
 
-		var figure := Polygon2D.new()
-		figure.polygon = PackedVector2Array([Vector2(0, -56), Vector2(34, 12), Vector2(20, 56), Vector2(-20, 56), Vector2(-34, 12)])
-		figure.color = e.color
-		figure.position = Vector2(100, 100)
+		var figure: CanvasItem
+		if ENEMY_PORTRAITS.has(e.name):
+			var portrait := TextureRect.new()
+			portrait.texture = ENEMY_PORTRAITS[e.name]
+			portrait.position = Vector2(22, 38)
+			portrait.size = Vector2(156, 124)
+			portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			portrait.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			figure = portrait
+		else:
+			var silhouette := Polygon2D.new()
+			silhouette.polygon = PackedVector2Array([Vector2(0, -56), Vector2(34, 12), Vector2(20, 56), Vector2(-20, 56), Vector2(-34, 12)])
+			silhouette.color = e.color
+			silhouette.position = Vector2(100, 100)
+			figure = silhouette
 		b.add_child(figure)
 
 		var shadow := _shadow(Vector2(100, 160), 46)
@@ -676,6 +702,8 @@ func _apply_style() -> void:
 
 	_style_option(hint_button, Color(0.3, 0.32, 0.42))
 	_style_option(back_button, Color(0.3, 0.32, 0.42))
+	_style_option(pass_button, Color(0.3, 0.32, 0.42))
+	pass_button.text = "Pass · Recover up to %d mana next turn" % Config.MANA_REGEN
 	_style_option(next_button, OPTION_COLOR)
 
 func _label(text: String, size: int, pos: Vector2, width: float) -> Label:
@@ -718,7 +746,19 @@ func _refresh_all() -> void:
 func _show_text(label: Label, text: String) -> void:
 	Fx.fade_text(label, text)
 
+func _show_next_button() -> void:
+	next_button.visible = true
+	if not _guided_turn().is_empty():
+		Fx.point_at(next_button)
+
 func _clear_action() -> void:
+	action_panel.offset_top = action_panel_top
+	Fx.clear_pointer(translation_label)
+	Fx.clear_pointer(next_button)
+	translation_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	translation_label.size_flags_horizontal = Control.SIZE_FILL
+	options_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	options_scroll.scroll_horizontal = 0
 	if _translation_tween:
 		_translation_tween.kill()
 	for child in options_box.get_children():
@@ -733,7 +773,39 @@ func _clear_action() -> void:
 		_show_text(label, "")
 	hint_button.visible = false
 	back_button.visible = false
+	pass_button.visible = false
 	next_button.visible = false
+	options_scroll.hide()
+	options_scroll.scroll_vertical = 0
+
+func _add_spell_card(spell_id: String) -> Button:
+	var spell := SpellBank.get_spell(spell_id)
+	var color := SpellBank.type_color(spell_id)
+	var card := _add_option("", color.darkened(0.48), 168)
+	card.custom_minimum_size.x = 132
+	card.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	card.tooltip_text = spell.sentence_es + "\n" + spell.sentence_en
+
+	var contents := VBoxContainer.new()
+	contents.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	contents.alignment = BoxContainer.ALIGNMENT_CENTER
+	card.add_child(contents)
+	contents.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 8)
+	var icon := TextureRect.new()
+	icon.texture = SpellIcons.get_icon(spell_id)
+	icon.custom_minimum_size = Vector2(38, 38)
+	icon.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	contents.add_child(icon)
+	var lines := [spell.name_es, SpellBank.effect_text(spell_id),
+		"%d mana · %d left" % [spell.mana_cost, state.uses_left(spell_id)]]
+	for i in lines.size():
+		var label := _label(lines[i], 16 if i == 0 else 13, Vector2.ZERO, 0)
+		label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		contents.add_child(label)
+	return card
 
 func _add_option(text: String, color: Color, height: float) -> Button:
 	var b := Button.new()
@@ -743,6 +815,7 @@ func _add_option(text: String, color: Color, height: float) -> Button:
 	b.focus_mode = Control.FOCUS_NONE
 	_style_option(b, color)
 	options_box.add_child(b)
+	options_scroll.show()
 	_register_hotkey(b, false)
 	return b
 

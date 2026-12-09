@@ -1,4 +1,4 @@
-[gd_scene load_steps=10 format=3 uid="uid://f15dhbwjyfgv"]
+[gd_scene load_steps=11 format=3 uid="uid://f15dhbwjyfgv"]
 
 [ext_resource type="Script" uid="uid://tuvycdq1cub6" path="res://scripts/world/town.gd" id="1_town"]
 [ext_resource type="PackedScene" uid="uid://c8k2n5xax3m7r" path="res://scenes/world/Player.tscn" id="2_player_scene"]
@@ -7,6 +7,7 @@
 [ext_resource type="Script" uid="uid://dfw42fixwfu3" path="res://scripts/world/search_spot.gd" id="5_search"]
 [ext_resource type="Script" uid="uid://do8mmp6c4cglx" path="res://scripts/world/spell_pickup.gd" id="6_pickup"]
 [ext_resource type="Script" uid="uid://n8x7ia6vx4ol" path="res://scripts/world/character_sprite.gd" id="csprite"]
+[ext_resource type="AudioStream" path="res://assets/audio/music/ebunny-celtic-dream-guitar-loop-647116.mp3" id="8_music"]
 
 [sub_resource type="CircleShape2D" id="CircleShape2D_npc"]
 radius = 50.0
@@ -16,6 +17,11 @@ size = Vector2(60, 160)
 
 [node name="Town" type="Node2D"]
 script = ExtResource("1_town")
+
+[node name="Music" type="AudioStreamPlayer" parent="."]
+stream = ExtResource("8_music")
+volume_db = -22.0
+autoplay = true
 
 [node name="Background" type="ColorRect" parent="."]
 offset_right = 1280.0

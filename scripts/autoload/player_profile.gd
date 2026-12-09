@@ -69,6 +69,10 @@ func has_seen(word_id: String) -> bool:
 ## word_id -> pattern misses (e.g. "pronoun_before_verb" -> 2)
 var _pattern_misses: Dictionary = {}
 
+func clear() -> void:
+	_word_stats.clear()
+	_pattern_misses.clear()
+
 ## Call on a wrong answer. `chosen` is what the player picked/typed (may be "").
 func record_error(word_id: String, chosen: String = "") -> void:
 	if word_id == "":

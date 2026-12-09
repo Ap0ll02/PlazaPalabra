@@ -1,6 +1,7 @@
-[gd_scene load_steps=2 format=3 uid="uid://bc2q4jjcu1pxu"]
+[gd_scene load_steps=3 format=3 uid="uid://bc2q4jjcu1pxu"]
 
 [ext_resource type="Script" uid="uid://0tc6isg4g72t" path="res://scripts/autoload/combat.gd" id="1_combat"]
+[ext_resource type="Texture2D" path="res://assets/sprites/characters/player_right.png" id="2_player"]
 
 [node name="Combat" type="CanvasLayer"]
 layer = 15
@@ -67,24 +68,25 @@ horizontal_alignment = 2
 
 [node name="EnemyRow" type="HBoxContainer" parent="Overlay"]
 layout_mode = 0
-offset_left = 60.0
+offset_left = 480.0
 offset_top = 100.0
-offset_right = 800.0
+offset_right = 1220.0
 offset_bottom = 372.0
 theme_override_constants/separation = 24
 
 [node name="PlayerBox" type="Control" parent="Overlay"]
 layout_mode = 3
 anchors_preset = 0
-offset_left = 960.0
+offset_left = 50.0
 offset_top = 100.0
-offset_right = 1230.0
+offset_right = 320.0
 offset_bottom = 410.0
 
-[node name="Figure" type="Polygon2D" parent="Overlay/PlayerBox"]
+[node name="Figure" type="Sprite2D" parent="Overlay/PlayerBox"]
 position = Vector2(135, 110)
-color = Color(0.4, 0.65, 0.9, 1)
-polygon = PackedVector2Array(0, -50, 36, 14, 0, 50, -36, 14)
+scale = Vector2(0.06, 0.06)
+texture = ExtResource("2_player")
+texture_filter = 1
 
 [node name="NameLabel" type="Label" parent="Overlay/PlayerBox"]
 layout_mode = 0
@@ -159,8 +161,14 @@ layout_mode = 2
 theme_override_font_sizes/font_size = 26
 autowrap_mode = 3
 
-[node name="OptionsBox" type="GridContainer" parent="Overlay/ActionPanel/ActionBox"]
+[node name="OptionsScroll" type="ScrollContainer" parent="Overlay/ActionPanel/ActionBox"]
 layout_mode = 2
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+
+[node name="OptionsBox" type="GridContainer" parent="Overlay/ActionPanel/ActionBox/OptionsScroll"]
+layout_mode = 2
+size_flags_horizontal = 3
 theme_override_constants/h_separation = 12
 theme_override_constants/v_separation = 8
 columns = 2
@@ -191,6 +199,11 @@ visible = false
 custom_minimum_size = Vector2(150, 40)
 layout_mode = 2
 text = "Back"
+
+[node name="PassButton" type="Button" parent="Overlay/ActionPanel/ActionBox/ButtonRow"]
+visible = false
+custom_minimum_size = Vector2(230, 40)
+layout_mode = 2
 
 [node name="Spacer" type="Control" parent="Overlay/ActionPanel/ActionBox/ButtonRow"]
 layout_mode = 2
