@@ -54,13 +54,16 @@ static func point_at(target: Control, from_right: bool = false, inset: float = -
 		Control.PRESET_CENTER_RIGHT if from_right else Control.PRESET_CENTER_LEFT
 	)
 	anchor.position.x += -inset if from_right else inset
+	add_bouncing_arrow(anchor, Vector2.LEFT if from_right else Vector2.RIGHT)
+
+static func add_bouncing_arrow(anchor: CanvasItem, direction: Vector2) -> void:
 	var arrow := Polygon2D.new()
 	arrow.polygon = PackedVector2Array([
 		Vector2(-48, -9), Vector2(-18, -9), Vector2(-18, -21), Vector2(10, 0),
 		Vector2(-18, 21), Vector2(-18, 9), Vector2(-48, 9),
 	])
 	arrow.color = Color("#ffd34e")
-	arrow.scale.x = -1.0 if from_right else 1.0
+	arrow.rotation = direction.angle()
 	anchor.add_child(arrow)
 	var outline := Line2D.new()
 	outline.points = arrow.polygon
@@ -70,8 +73,8 @@ static func point_at(target: Control, from_right: bool = false, inset: float = -
 	outline.antialiased = true
 	arrow.add_child(outline)
 	var bounce := arrow.create_tween().set_loops().set_trans(Tween.TRANS_SINE)
-	bounce.tween_property(arrow, "position:x", -18.0 if from_right else 18.0, 0.42)
-	bounce.tween_property(arrow, "position:x", 0.0, 0.42)
+	bounce.tween_property(arrow, "position", direction * 18.0, 0.42)
+	bounce.tween_property(arrow, "position", Vector2.ZERO, 0.42)
 
 static func clear_pointer(target: Control) -> void:
 	var pointer := target.get_node_or_null("TutorialPointer")

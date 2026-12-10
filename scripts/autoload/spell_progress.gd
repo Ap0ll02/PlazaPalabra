@@ -66,9 +66,6 @@ func next_tier_threshold(spell_id: String) -> int:
 	var next := tier_index(spell_id) + 1
 	return SpellBank.TIER_THRESHOLDS[next] if next < SpellBank.TIER_THRESHOLDS.size() else -1
 
-func max_copies(spell_id: String) -> int:
-	return SpellBank.TIER_COPIES[tier_index(spell_id)]
-
 # --- Spellbook loadout -------------------------------------------------------
 
 func book_total() -> int:
@@ -82,8 +79,7 @@ func book_copies(spell_id: String) -> int:
 
 ## Copies of this spell allowed in the book right now.
 func copy_cap(spell_id: String) -> int:
-	var type_cap: int = SpellBank.TYPE_COPY_CAP.get(SpellBank.get_spell(spell_id).type, 1)
-	return mini(max_copies(spell_id), type_cap)
+	return SpellBank.TIER_COPIES[tier_index(spell_id)]
 
 ## "" if the copy can be added, otherwise the reason it can't.
 func add_block_reason(spell_id: String) -> String:
@@ -93,11 +89,11 @@ func add_block_reason(spell_id: String) -> String:
 		return "Your spellbook is full. Click a spell in it to remove it."
 	if book_copies(spell_id) >= copy_cap(spell_id):
 		var spell := SpellBank.get_spell(spell_id)
-		if max_copies(spell_id) < SpellBank.TYPE_COPY_CAP.get(spell.type, 1):
-			return "Only %d cop%s of %s at %s. Practice it to carry more." % [
-				copy_cap(spell_id), "y" if copy_cap(spell_id) == 1 else "ies",
-				spell.name_es, tier_name(spell_id)]
-		return "%s spells max out at %d copies." % [SpellBank.TYPE_LABELS[spell.type], copy_cap(spell_id)]
+		var limit := "Only %d copies of %s at %s." % [
+			copy_cap(spell_id), spell.name_es, tier_name(spell_id)]
+		if copy_cap(spell_id) < SpellBank.TIER_COPIES.back():
+			limit += " Practice it to carry more."
+		return limit
 	return ""
 
 func add_to_book(spell_id: String) -> bool:

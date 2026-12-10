@@ -1,10 +1,11 @@
-[gd_scene load_steps=9 format=3 uid="uid://cdb6y70u2tyfk"]
+[gd_scene load_steps=10 format=3 uid="uid://cdb6y70u2tyfk"]
 
 [ext_resource type="Script" uid="uid://dmtw8d1jyuuyn" path="res://scripts/world/outskirts.gd" id="1_outskirts"]
 [ext_resource type="PackedScene" uid="uid://c8k2n5xax3m7r" path="res://scenes/world/Player.tscn" id="2_player_scene"]
 [ext_resource type="Script" uid="uid://cmuq0ydmuugd5" path="res://scripts/world/scavenge_item.gd" id="3_item"]
 [ext_resource type="Script" uid="uid://do8mmp6c4cglx" path="res://scripts/world/spell_pickup.gd" id="4_pickup"]
 [ext_resource type="Script" uid="uid://n8x7ia6vx4ol" path="res://scripts/world/character_sprite.gd" id="csprite"]
+[ext_resource type="AudioStream" path="res://assets/audio/music/ebunny-celtic-dream-guitar-loop-647116.mp3" id="6_music"]
 
 [sub_resource type="CircleShape2D" id="CircleShape2D_item"]
 radius = 18.0
@@ -18,19 +19,15 @@ size = Vector2(60, 160)
 [node name="Outskirts" type="Node2D"]
 script = ExtResource("1_outskirts")
 
+[node name="Music" type="AudioStreamPlayer" parent="."]
+stream = ExtResource("6_music")
+volume_db = -22.0
+autoplay = true
+
 [node name="Background" type="ColorRect" parent="."]
 offset_right = 1280.0
 offset_bottom = 720.0
 color = Color(0.36, 0.4, 0.3, 1)
-
-[node name="HintLabel" type="Label" parent="."]
-offset_left = 40.0
-offset_top = 20.0
-offset_right = 700.0
-offset_bottom = 50.0
-theme_override_colors/font_color = Color(1, 1, 1, 0.85)
-theme_override_font_sizes/font_size = 16
-text = "Move: WASD or arrow keys. Walk into items to learn their words. Press Enter/Space next to something that glows."
 
 [node name="Player" parent="." instance=ExtResource("2_player_scene")]
 position = Vector2(140, 600)
@@ -120,6 +117,21 @@ horizontal_alignment = 1
 shape = SubResource("RectangleShape2D_entrance")
 
 [node name="CanvasLayer" type="CanvasLayer" parent="."]
+
+[node name="TutorialArrow" type="Node2D" parent="."]
+z_index = 5
+
+[node name="InstructionLabel" type="Label" parent="CanvasLayer"]
+offset_left = 405.0
+offset_top = 320.0
+offset_right = 875.0
+offset_bottom = 410.0
+theme_override_colors/font_outline_color = Color(0.12, 0.15, 0.1, 0.95)
+theme_override_constants/outline_size = 6
+theme_override_font_sizes/font_size = 25
+horizontal_alignment = 1
+vertical_alignment = 1
+autowrap_mode = 3
 
 [node name="ProgressLabel" type="Label" parent="CanvasLayer"]
 offset_left = 1080.0

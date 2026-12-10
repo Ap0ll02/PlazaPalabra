@@ -80,6 +80,11 @@ func _on_combat_finished(encounter_id: String, won: bool) -> void:
 
 func _reveal_search_spots() -> void:
 	for spot in get_tree().get_nodes_in_group("search_spots"):
+		if spot.get("is_clue") == true and GameState.has_flag("found_clue"):
+			continue
+		var spell_id = spot.get("spell_id")
+		if spell_id is String and SpellProgress.knows(spell_id):
+			continue
 		spot.visible = true
 		spot.set_deferred("monitoring", true)
 

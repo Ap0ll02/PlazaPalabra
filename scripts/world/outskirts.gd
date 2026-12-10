@@ -3,6 +3,7 @@ extends Node2D
 
 const MIN_ITEMS_TO_PROCEED := 3
 const STARTER_SPELL := "bola_de_fuego"
+const Fx := preload("res://scripts/ui/fx.gd")
 
 ## The bandit interrupts the player's first scroll pickup.
 const BANDIT_DIALOGUE := {
@@ -23,8 +24,13 @@ const BANDIT_DIALOGUE := {
 @onready var toast_label: Label = $CanvasLayer/ToastLabel
 @onready var town_entrance: Area2D = $TownEntrance
 @onready var bandit: Node2D = $Bandit
+@onready var scroll: Area2D = $ScrollBola
+@onready var instruction_label: Label = $CanvasLayer/InstructionLabel
+@onready var tutorial_arrow: Node2D = $TutorialArrow
 
 var _items_collected := 0
+var _remaining_items: Array[Node2D] = []
+var _has_arrow_target := false
 var _toast_tween: Tween
 var _pending_fight := false
 var _pending_reward := false
@@ -34,20 +40,51 @@ func _ready() -> void:
 	GameState.set_quest_stage("tutorial")
 	toast_label.modulate.a = 0.0
 	_update_progress_label()
-	for item in get_tree().get_nodes_in_group("scavenge_items"):
-		item.collected.connect(_on_item_collected)
+	for item in [$ItemRoca, $ItemAgua, $ItemArbol]:
+		_remaining_items.append(item)
+		item.collected.connect(_on_item_collected.bind(item))
 	town_entrance.body_entered.connect(_on_town_entrance_entered)
-	$ScrollBola.inspect_only = true
-	$ScrollBola.inspected.connect(_start_ambush)
+	scroll.inspect_only = true
+	scroll.inspected.connect(_start_ambush)
 	Lesson.lesson_finished.connect(_on_lesson_finished)
 	tree_exiting.connect(Spellbook.end_loadout_guide)
 	Dialogue.action_triggered.connect(_on_dialogue_action)
 	Dialogue.dialogue_ended.connect(_on_dialogue_ended)
 	Combat.finished.connect(_on_combat_finished)
+	SpellProgress.book_changed.connect(_update_tutorial)
+	Fx.add_bouncing_arrow(tutorial_arrow, Vector2.DOWN)
+	_update_tutorial()
 
-func _on_item_collected(word_id: String) -> void:
+func _process(_delta: float) -> void:
+	var exploring := not (Dialogue.is_open or Combat.is_open or Lesson.is_open or Spellbook.is_open)
+	instruction_label.visible = exploring
+	tutorial_arrow.visible = exploring and _has_arrow_target
+
+func _update_tutorial() -> void:
+	var target: Node2D
+	var arrow_height := 54.0
+	if not SpellProgress.knows(STARTER_SPELL):
+		instruction_label.text = "Move with WASD or arrow keys.\nAt the scroll, press Enter or Space to read it."
+		target = scroll
+	elif SpellProgress.book_copies(STARTER_SPELL) < SpellProgress.copy_cap(STARTER_SPELL):
+		instruction_label.text = "Press B to open your spellbook.\nAdd both Fireball copies to your deck."
+	elif not _remaining_items.is_empty():
+		instruction_label.text = "Walk into the marked item\nto learn its Spanish word."
+		target = _remaining_items[0]
+	else:
+		instruction_label.text = "Walk into the marked entrance to go to town."
+		target = town_entrance
+		arrow_height = 145.0
+	_has_arrow_target = target != null
+	if _has_arrow_target:
+		tutorial_arrow.position = target.position - Vector2(0, arrow_height)
+	tutorial_arrow.visible = _has_arrow_target
+
+func _on_item_collected(word_id: String, item: Node2D) -> void:
+	_remaining_items.erase(item)
 	_items_collected += 1
 	_update_progress_label()
+	_update_tutorial()
 	var word: Dictionary = WordBank.get_word(word_id)
 	_show_toast("Learned: %s (%s)" % [word.spanish, word.english])
 
@@ -70,7 +107,7 @@ func _entry_blocker() -> String:
 func _on_lesson_finished(spell_id: String, mode: String) -> void:
 	if spell_id == STARTER_SPELL and mode == "learn":
 		Spellbook.start_loadout_guide(STARTER_SPELL)
-		_show_toast("Open your spellbook [B] and add both Fireball copies.")
+		_update_tutorial()
 
 # --- The ambush --------------------------------------------------------------
 

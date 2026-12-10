@@ -33,15 +33,13 @@ const COMBINE_BONUS_RIGHT := 100
 const TIER_NAMES := ["Novice", "Adept", "Advanced", "Master", "Grandmaster"]
 const TIER_THRESHOLDS := [0, 2, 5, 8, 15]
 ## Flat accuracy added to a spell's base accuracy at each tier.
-const TIER_ACCURACY_BONUS := [0, 5, 10, 15, 20]
+const TIER_ACCURACY_BONUS := [0, 0, 5, 10, 15]
 ## How many copies of the spell fit in a loadout at each tier.
-const TIER_COPIES := [2, 2, 3, 4, 5]
+const TIER_COPIES := [2, 3, 4, 5, 5]
 
 ## The spellbook you carry into a fight: this many slots, one per cast.
-## A spell's copies are capped by the LOWER of its tier's TIER_COPIES and
-## its type's TYPE_COPY_CAP.
+## A spell's individual copy limit comes from its mastery tier.
 const BOOK_SLOTS := 8
-const TYPE_COPY_CAP := {"attack": 2, "buff": 3, "shield": 3, "heal": 2}
 
 const TYPE_LABELS := {
 	"attack": "Attack", "shield": "Shield", "heal": "Heal", "buff": "Buff",

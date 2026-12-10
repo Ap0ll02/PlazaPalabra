@@ -53,12 +53,8 @@ func _build_ui(questions: Array) -> void:
 				var buttons: Array[Button] = []
 				var anchors := ["1 (strongly disagree)", "2", "3", "4", "5 (strongly agree)"]
 				for i in range(5):
-					var b := Button.new()
-					b.text = str(i + 1)
+					var b := _rating_button(i + 1, group)
 					b.tooltip_text = anchors[i]
-					b.toggle_mode = true
-					b.button_group = group
-					b.custom_minimum_size = Vector2(44, 40)
 					hbox.add_child(b)
 					buttons.append(b)
 				row.add_child(hbox)
@@ -72,11 +68,7 @@ func _build_ui(questions: Array) -> void:
 				var group := ButtonGroup.new()
 				var buttons: Array[Button] = []
 				for i in range(7):
-					var b := Button.new()
-					b.text = str(i + 1)
-					b.toggle_mode = true
-					b.button_group = group
-					b.custom_minimum_size = Vector2(44, 40)
+					var b := _rating_button(i + 1, group)
 					hbox.add_child(b)
 					buttons.append(b)
 				var right := Label.new()
@@ -103,6 +95,21 @@ func _build_ui(questions: Array) -> void:
 		var spacer := Control.new()
 		spacer.custom_minimum_size = Vector2(0, 16)
 		question_list.add_child(spacer)
+
+func _rating_button(value: int, group: ButtonGroup) -> Button:
+	var button := Button.new()
+	button.text = str(value)
+	button.toggle_mode = true
+	button.button_group = group
+	button.custom_minimum_size = Vector2(44, 40)
+	var selected := StyleBoxFlat.new()
+	selected.bg_color = Color("#ffd36a")
+	selected.set_corner_radius_all(6)
+	button.add_theme_stylebox_override("pressed", selected)
+	button.add_theme_stylebox_override("hover_pressed", selected)
+	button.add_theme_color_override("font_pressed_color", Color("#21180d"))
+	button.add_theme_color_override("font_hover_pressed_color", Color("#21180d"))
+	return button
 
 ## Number of rating/choice questions still unanswered (text answers are optional).
 func _unanswered_count() -> int:
