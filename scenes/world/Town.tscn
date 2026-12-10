@@ -1,4 +1,4 @@
-[gd_scene load_steps=11 format=3 uid="uid://f15dhbwjyfgv"]
+[gd_scene load_steps=13 format=3 uid="uid://f15dhbwjyfgv"]
 
 [ext_resource type="Script" uid="uid://tuvycdq1cub6" path="res://scripts/world/town.gd" id="1_town"]
 [ext_resource type="PackedScene" uid="uid://c8k2n5xax3m7r" path="res://scenes/world/Player.tscn" id="2_player_scene"]
@@ -8,6 +8,10 @@
 [ext_resource type="Script" uid="uid://do8mmp6c4cglx" path="res://scripts/world/spell_pickup.gd" id="6_pickup"]
 [ext_resource type="Script" uid="uid://n8x7ia6vx4ol" path="res://scripts/world/character_sprite.gd" id="csprite"]
 [ext_resource type="AudioStream" path="res://assets/audio/music/ebunny-celtic-dream-guitar-loop-647116.mp3" id="8_music"]
+[ext_resource type="Script" path="res://scripts/world/scavenge_item.gd" id="9_vocabulary"]
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_vocabulary"]
+radius = 18.0
 
 [sub_resource type="CircleShape2D" id="CircleShape2D_npc"]
 radius = 50.0
@@ -143,6 +147,41 @@ polygon = PackedVector2Array(-6, 0, -2, -4, 3, -3, 6, 1, 4, 6, -2, 7, -6, 4)
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="SearchSpot2"]
 shape = SubResource("CircleShape2D_npc")
+
+[node name="MarketStrength" type="Area2D" parent="."]
+position = Vector2(728, 446)
+script = ExtResource("9_vocabulary")
+word_id = "fuerza"
+optional = true
+
+[node name="Visual" type="Polygon2D" parent="MarketStrength"]
+color = Color(1, 0.76, 0.35, 1)
+polygon = PackedVector2Array(-16, 0, -9, -14, 9, -14, 16, 0, 9, 14, -9, 14)
+
+[node name="Mark" type="Line2D" parent="MarketStrength"]
+points = PackedVector2Array(-6, 5, 0, -5, 6, 5)
+width = 3.0
+default_color = Color(0.46, 0.23, 0.13, 1)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="MarketStrength"]
+shape = SubResource("CircleShape2D_vocabulary")
+
+[node name="MarketHealing" type="Area2D" parent="."]
+position = Vector2(905, 278)
+script = ExtResource("9_vocabulary")
+word_id = "sanar"
+optional = true
+
+[node name="Visual" type="Polygon2D" parent="MarketHealing"]
+color = Color(0.63, 0.93, 0.63, 1)
+polygon = PackedVector2Array(-16, 0, -9, -14, 9, -14, 16, 0, 9, 14, -9, 14)
+
+[node name="Mark" type="Polygon2D" parent="MarketHealing"]
+color = Color(0.22, 0.42, 0.25, 1)
+polygon = PackedVector2Array(-2, -8, 2, -8, 2, -2, 8, -2, 8, 2, 2, 2, 2, 8, -2, 8, -2, 2, -8, 2, -8, -2, -2, -2)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="MarketHealing"]
+shape = SubResource("CircleShape2D_vocabulary")
 
 [node name="CartScroll" type="Area2D" parent="."]
 visible = false

@@ -20,6 +20,14 @@ var _words: Dictionary = {
 		"spanish": "árbol", "english": "tree", "role": "noun",
 		"example_es": "Hay un árbol aquí.", "example_en": "There is a tree here.",
 	},
+	"fuego": {
+		"spanish": "fuego", "english": "fire", "role": "noun",
+		"example_es": "Yo lanzo una bola de fuego.", "example_en": "I throw a fireball.",
+	},
+	"hielo": {
+		"spanish": "hielo", "english": "ice", "role": "noun",
+		"example_es": "El hielo los golpea.", "example_en": "The ice hits them.",
+	},
 	"lanzar": {
 		"spanish": "lanzar", "english": "to throw", "role": "attack",
 		"example_es": "Yo lanzo la roca.", "example_en": "I throw the rock.",
